@@ -4,20 +4,13 @@ using UnityEngine;
 
 namespace Wreckyard.Core
 {
-    /// <summary>
-    /// An item's blocking cells as offsets from its anchor cell: the hitbox plus any reserved travel path.
-    /// Effect areas (wind, flames, blast radius) are not part of a footprint.
-    /// Each rotation step turns the offsets 90 degrees counter-clockwise around the anchor, which never moves.
-    /// </summary>
     [Serializable]
     public class Footprint
     {
-        /// <summary>Number of distinct rotation steps (0 to 3).</summary>
         public const int RotationSteps = 4;
 
         [SerializeField] private List<Vector2Int> offsets = new List<Vector2Int>();
 
-        /// <summary>Creates a footprint. Duplicate offsets are dropped; at least one offset is required.</summary>
         public Footprint(IEnumerable<Vector2Int> offsets)
         {
             if (offsets == null)
@@ -39,19 +32,16 @@ namespace Wreckyard.Core
             }
         }
 
-        /// <summary>Unrotated offsets from the anchor cell.</summary>
         public IReadOnlyList<Vector2Int> Offsets => offsets;
 
         /// <summary>Number of offsets.</summary>
         public int CellCount => offsets == null ? 0 : offsets.Count;
 
-        /// <summary>A width x height rectangle whose bottom-left cell is the anchor, for example 3x1.</summary>
         public static Footprint Rectangle(int width, int height)
         {
             return Rectangle(Vector2Int.zero, width, height);
         }
 
-        /// <summary>A width x height rectangle whose bottom-left cell sits at <paramref name="min"/> from the anchor.</summary>
         public static Footprint Rectangle(Vector2Int min, int width, int height)
         {
             if (width < 1)
@@ -76,10 +66,6 @@ namespace Wreckyard.Core
             return new Footprint(cells);
         }
 
-        /// <summary>
-        /// Fills <paramref name="results"/> with the grid cells covered when the anchor sits at
-        /// <paramref name="anchor"/> with the given rotation. The list is cleared first; order follows the offsets.
-        /// </summary>
         public void GetCells(Vector2Int anchor, int rotation, List<Vector2Int> results)
         {
             results.Clear();
@@ -99,7 +85,6 @@ namespace Wreckyard.Core
             }
         }
 
-        /// <summary>Rotates an offset around the anchor by 90 degrees counter-clockwise per step.</summary>
         public static Vector2Int Rotate(Vector2Int offset, int rotation)
         {
             switch (NormalizeRotation(rotation))
@@ -115,7 +100,6 @@ namespace Wreckyard.Core
             }
         }
 
-        /// <summary>Wraps any rotation into 0 to 3, so 5 becomes 1 and -1 becomes 3.</summary>
         public static int NormalizeRotation(int rotation)
         {
             return ((rotation % RotationSteps) + RotationSteps) % RotationSteps;

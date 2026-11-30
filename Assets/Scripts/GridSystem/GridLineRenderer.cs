@@ -3,12 +3,6 @@ using UnityEngine;
 
 namespace Wreckyard.Core
 {
-    /// <summary>
-    /// Runtime grid lines and border, visible in builds (gizmos are not). Each line is a sprite stretched to its
-    /// world length and thickness under a "Grid Lines" root object. Rebuilds when the grid raises Resized
-    /// (position, columns, rows, cell size) and when the config is edited, in the LateUpdate of the same frame.
-    /// Play mode only; the gizmo drawer still covers Edit mode.
-    /// </summary>
     [RequireComponent(typeof(GridBehaviour))]
     [DisallowMultipleComponent]
     public class GridLineRenderer : MonoBehaviour
@@ -62,7 +56,6 @@ namespace Wreckyard.Core
                 SubscribeToConfig(config);
             }
 
-            // Creating objects inside OnValidate is not safe, so the rebuild waits for LateUpdate.
             rebuildRequested = true;
         }
 
@@ -74,7 +67,6 @@ namespace Wreckyard.Core
             }
         }
 
-        // Resized and Changed can fire from inside OnValidate, so both only request a rebuild.
         private void HandleGridResized(GridModel model)
         {
             rebuildRequested = true;
@@ -89,21 +81,23 @@ namespace Wreckyard.Core
         {
             rebuildRequested = false;
 
-            GridModel model = grid != null ? grid.Model : null;
-            if (config == null || config.LineSprite == null || model == null)
+            if (config == null || config.LineSprite == null)
             {
-                if (config == null || config.LineSprite == null)
-                {
-                    Debug.LogWarning($"{nameof(GridLineRenderer)} on '{name}' needs a {nameof(GridLinesConfig)} with a line sprite.", this);
-                }
-
+                Debug.LogWarning($"{nameof(GridLineRenderer)} on '{name}' needs a {nameof(GridLinesConfig)} with a line sprite.", this);
                 HideFrom(0);
                 return;
             }
 
-            Sprite sprite = config.LineSprite;
-            Vector2 size = model.WorldSize;
+            GridModel model = grid != null ? grid.Model : null;
+            if (model == null)
+            {
+                HideFrom(0);
+                return;
+            }
+
             Vector3 origin = model.Origin;
+            float width = model.WorldSize.x;
+            float height = model.WorldSize.y;
             float lineThickness = config.LineThickness;
             float borderThickness = config.BorderThickness;
             bool showLines = lineThickness > 0f;
@@ -112,45 +106,44 @@ namespace Wreckyard.Core
 
             for (int column = 1; column < model.Columns; column++)
             {
-                var center = new Vector3(origin.x + column * model.CellSize, origin.y + size.y * 0.5f, origin.z);
-                Draw(index++, sprite, center, new Vector2(lineThickness, size.y), config.LineColor, showLines);
+                var lineCenter = new Vector3(origin.x + column * model.CellSize, origin.y + height * 0.5f, origin.z);
+                Draw(index++, lineCenter, new Vector2(lineThickness, height), config.LineColor, showLines);
             }
 
             for (int row = 1; row < model.Rows; row++)
             {
-                var center = new Vector3(origin.x + size.x * 0.5f, origin.y + row * model.CellSize, origin.z);
-                Draw(index++, sprite, center, new Vector2(size.x, lineThickness), config.LineColor, showLines);
+                var lineCenter = new Vector3(origin.x + width * 0.5f, origin.y + row * model.CellSize, origin.z);
+                Draw(index++, lineCenter, new Vector2(width, lineThickness), config.LineColor, showLines);
             }
 
-            // Border sides are lengthened by one thickness so the corners are filled.
-            var horizontal = new Vector2(size.x + borderThickness, borderThickness);
-            var vertical = new Vector2(borderThickness, size.y + borderThickness);
-            Draw(index++, sprite, origin + new Vector3(size.x * 0.5f, 0f, 0f), horizontal, config.BorderColor, showBorder);
-            Draw(index++, sprite, origin + new Vector3(size.x * 0.5f, size.y, 0f), horizontal, config.BorderColor, showBorder);
-            Draw(index++, sprite, origin + new Vector3(0f, size.y * 0.5f, 0f), vertical, config.BorderColor, showBorder);
-            Draw(index++, sprite, origin + new Vector3(size.x, size.y * 0.5f, 0f), vertical, config.BorderColor, showBorder);
+            var horizontalBorder = new Vector2(width + borderThickness, borderThickness);
+            var verticalBorder = new Vector2(borderThickness, height + borderThickness);
+            Draw(index++, origin + new Vector3(width * 0.5f, 0f, 0f), horizontalBorder, config.BorderColor, showBorder);
+            Draw(index++, origin + new Vector3(width * 0.5f, height, 0f), horizontalBorder, config.BorderColor, showBorder);
+            Draw(index++, origin + new Vector3(0f, height * 0.5f, 0f), verticalBorder, config.BorderColor, showBorder);
+            Draw(index++, origin + new Vector3(width, height * 0.5f, 0f), verticalBorder, config.BorderColor, showBorder);
 
             HideFrom(index);
         }
 
-        private void Draw(int index, Sprite sprite, Vector3 center, Vector2 worldSize, Color color, bool visible)
+        private void Draw(int index, Vector3 center, Vector2 size, Color color, bool visible)
         {
-            SpriteRenderer target = GetOrCreateRenderer(index);
-            target.enabled = visible;
+            SpriteRenderer line = GetOrCreateRenderer(index);
+            line.enabled = visible;
             if (!visible)
             {
                 return;
             }
 
-            target.sprite = sprite;
-            target.color = color;
-            target.sortingOrder = config.SortingOrder;
-            SpriteSizing.SetWorldSize(target.transform, sprite, center, worldSize);
+            line.sprite = config.LineSprite;
+            line.color = color;
+            line.sortingOrder = config.SortingOrder;
+            SpriteSizing.SetWorldSize(line.transform, config.LineSprite, center, size);
         }
 
-        private void HideFrom(int index)
+        private void HideFrom(int firstIndex)
         {
-            for (int i = index; i < renderers.Count; i++)
+            for (int i = firstIndex; i < renderers.Count; i++)
             {
                 if (renderers[i] != null)
                 {
@@ -163,7 +156,6 @@ namespace Wreckyard.Core
         {
             if (container == null)
             {
-                // The old container (and its lines) may have been destroyed from outside.
                 renderers.Clear();
                 container = new GameObject(ContainerName).transform;
             }

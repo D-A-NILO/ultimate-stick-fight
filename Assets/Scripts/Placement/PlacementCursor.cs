@@ -5,12 +5,6 @@ using Wreckyard.Core;
 
 namespace Wreckyard.Gameplay
 {
-    /// <summary>
-    /// One player's placement cursor. Owns the cursor cell (the footprint anchor), the requested rotation and
-    /// the selected catalog slot, reads one <see cref="PlacementIntent"/> per frame from its source and applies
-    /// it to the scene's <see cref="GridOccupancy"/>. Starts at the grid center with the config's starting
-    /// slot selected, and keeps the cell inside the grid when it resizes. Play mode only.
-    /// </summary>
     [DisallowMultipleComponent]
     public class PlacementCursor : MonoBehaviour
     {
@@ -18,49 +12,32 @@ namespace Wreckyard.Gameplay
         [SerializeField] private GridOccupancyBehaviour occupancyBehaviour;
         [SerializeField] private ItemCatalog catalog;
         [SerializeField] private PlacementCursorConfig config;
+        [SerializeField] private MonoBehaviour intentSource;
 
-        [SerializeField, Tooltip("A component that implements IPlacementIntentSource. Leave empty to use the first one on this GameObject.")]
-        private MonoBehaviour intentSource;
-
-        private readonly List<Vector2Int> cellBuffer = new List<Vector2Int>();
         private GridBehaviour subscribedGrid;
         private IPlacementIntentSource source;
         private MonoBehaviour sourceBehaviour;
         private bool hasStarted;
         private bool warnedMissingSource;
 
-        /// <summary>Raised after a placement attempt that placed nothing (blocked, out of bounds or a bad slot).</summary>
         public event Action PlacementFailed;
 
-        /// <summary>
-        /// True once the grid has a model and the occupancy exists. The first time a model exists the cursor
-        /// moves to the grid center and selects the starting slot.
-        /// </summary>
-        public bool IsReady => EnsureStarted() && Occupancy != null;
+        public bool IsReady => hasStarted && Model != null && Occupancy != null;
 
-        /// <summary>Cursor cell and footprint anchor. Always inside the grid once <see cref="IsReady"/>.</summary>
         public Vector2Int Cell { get; private set; }
 
-        /// <summary>Requested rotation step, 0 to 3. Items that cannot rotate use 0 instead.</summary>
         public int Rotation { get; private set; }
 
-        /// <summary>Selected catalog slot (0-based), or <see cref="PlacementIntent.NoSlot"/>.</summary>
         public int SelectedSlot { get; private set; } = PlacementIntent.NoSlot;
 
-        /// <summary>Catalog the slots index into.</summary>
         public ItemCatalog Catalog => catalog;
 
-        /// <summary>Tunable cursor values.</summary>
         public PlacementCursorConfig Config => config;
 
-        /// <summary>The grid's current model, or null.</summary>
         public GridModel Model => grid != null ? grid.Model : null;
 
         private GridOccupancy Occupancy => occupancyBehaviour != null ? occupancyBehaviour.Occupancy : null;
 
-        /// <summary>
-        /// Applies one intent in this order: move, rotate, clear, bomb, place. Does nothing until the grid has a model.
-        /// </summary>
         public void Apply(PlacementIntent intent)
         {
             if (!EnsureStarted())
@@ -94,17 +71,11 @@ namespace Wreckyard.Gameplay
             }
         }
 
-        /// <summary>Gets the definition in the selected slot. False when no slot is selected or the slot is empty.</summary>
         public bool TryGetSelectedDefinition(out ItemDefinition definition)
         {
             return TryGetDefinition(SelectedSlot, out definition, out _);
         }
 
-        /// <summary>
-        /// Fills <paramref name="cells"/> with the selected item's footprint at <see cref="Cell"/> and its allowed
-        /// rotation, and returns the occupancy's placement check for it. False (with an empty list) when the
-        /// cursor is not ready or nothing valid is selected.
-        /// </summary>
         public bool TryGetPreview(List<Vector2Int> cells, out PlacementResult result)
         {
             if (cells == null)
@@ -115,7 +86,8 @@ namespace Wreckyard.Gameplay
             cells.Clear();
             result = PlacementResult.Ok;
 
-            if (!IsReady || !TryGetDefinition(SelectedSlot, out ItemDefinition definition, out _)
+            if (!IsReady
+                || !TryGetDefinition(SelectedSlot, out ItemDefinition definition, out _)
                 || !definition.TryCreateFootprint(out Footprint footprint))
             {
                 return false;
@@ -146,7 +118,7 @@ namespace Wreckyard.Gameplay
 
         private void OnValidate()
         {
-            if (intentSource != null && !(intentSource is IPlacementIntentSource))
+            if (intentSource != null && intentSource is not IPlacementIntentSource)
             {
                 Debug.LogWarning($"{nameof(PlacementCursor)} on '{name}': '{intentSource.GetType().Name}' does not implement {nameof(IPlacementIntentSource)}, so it was cleared.", this);
                 intentSource = null;
@@ -320,28 +292,19 @@ namespace Wreckyard.Gameplay
 
         private void ResolveSource()
         {
-            sourceBehaviour = null;
-            source = null;
+            sourceBehaviour = intentSource != null && intentSource is IPlacementIntentSource
+                ? intentSource
+                : GetComponent<IPlacementIntentSource>() as MonoBehaviour;
+            source = sourceBehaviour as IPlacementIntentSource;
 
-            if (intentSource != null && intentSource is IPlacementIntentSource assigned)
+            if (sourceBehaviour != null)
             {
-                source = assigned;
-                sourceBehaviour = intentSource;
+                warnedMissingSource = false;
             }
-            else if (GetComponent<IPlacementIntentSource>() is MonoBehaviour found)
-            {
-                source = (IPlacementIntentSource)found;
-                sourceBehaviour = found;
-            }
-
-            if (sourceBehaviour == null && !warnedMissingSource)
+            else if (!warnedMissingSource)
             {
                 warnedMissingSource = true;
                 Debug.LogWarning($"{nameof(PlacementCursor)} on '{name}' has no {nameof(IPlacementIntentSource)}; it will not react to input.", this);
-            }
-            else if (sourceBehaviour != null)
-            {
-                warnedMissingSource = false;
             }
         }
 

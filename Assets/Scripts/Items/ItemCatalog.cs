@@ -4,30 +4,19 @@ using UnityEngine;
 
 namespace Wreckyard.Core
 {
-    /// <summary>
-    /// The list of item definitions the game can use, with lookup by <see cref="ItemDefinition.Id"/>.
-    /// Lookup is a linear search on purpose: nothing is cached, so renaming a definition's id is picked up
-    /// immediately, even with domain reload disabled.
-    /// </summary>
     [CreateAssetMenu(menuName = "Wreckyard/Item Catalog", fileName = "ItemCatalog")]
     public class ItemCatalog : ScriptableObject
     {
         [SerializeField] private List<ItemDefinition> items = new List<ItemDefinition>();
 
-        /// <summary>All entries in Inspector order. Entries may be null if a slot is left empty.</summary>
         public IReadOnlyList<ItemDefinition> Items => items;
 
-        /// <summary>Number of entries, including empty slots.</summary>
-        public int Count => items == null ? 0 : items.Count;
+        public int Count => items.Count;
 
-        /// <summary>
-        /// Finds the first definition whose id matches exactly (case-sensitive). Returns false for a null or
-        /// empty id, or when no definition matches.
-        /// </summary>
         public bool TryGet(string id, out ItemDefinition definition)
         {
             definition = null;
-            if (string.IsNullOrEmpty(id) || items == null)
+            if (string.IsNullOrEmpty(id))
             {
                 return false;
             }
@@ -46,44 +35,39 @@ namespace Wreckyard.Core
 
         private void OnValidate()
         {
-            if (items == null)
-            {
-                return;
-            }
-
             var seenAssets = new HashSet<ItemDefinition>();
-            var firstIndexById = new Dictionary<string, int>(StringComparer.Ordinal);
+            var firstSlotById = new Dictionary<string, int>(StringComparer.Ordinal);
 
-            for (int i = 0; i < items.Count; i++)
+            for (int slot = 0; slot < items.Count; slot++)
             {
-                ItemDefinition definition = items[i];
+                ItemDefinition definition = items[slot];
                 if (definition == null)
                 {
-                    Debug.LogWarning($"{nameof(ItemCatalog)} '{name}': slot {i} is empty.", this);
+                    Debug.LogWarning($"{nameof(ItemCatalog)} '{name}': slot {slot} is empty.", this);
                     continue;
                 }
 
                 if (!seenAssets.Add(definition))
                 {
-                    Debug.LogWarning($"{nameof(ItemCatalog)} '{name}': '{definition.name}' is listed more than once (slot {i}).", this);
+                    Debug.LogWarning($"{nameof(ItemCatalog)} '{name}': '{definition.name}' is listed more than once (slot {slot}).", this);
                     continue;
                 }
 
                 if (string.IsNullOrWhiteSpace(definition.Id))
                 {
-                    Debug.LogWarning($"{nameof(ItemCatalog)} '{name}': '{definition.name}' (slot {i}) has an empty id.", this);
+                    Debug.LogWarning($"{nameof(ItemCatalog)} '{name}': '{definition.name}' (slot {slot}) has an empty id.", this);
                     continue;
                 }
 
-                if (firstIndexById.TryGetValue(definition.Id, out int firstIndex))
+                if (firstSlotById.TryGetValue(definition.Id, out int firstSlot))
                 {
                     Debug.LogWarning(
-                        $"{nameof(ItemCatalog)} '{name}': id '{definition.Id}' is used by '{items[firstIndex].name}' (slot {firstIndex})" +
-                        $" and '{definition.name}' (slot {i}). Lookups return the first one.", this);
+                        $"{nameof(ItemCatalog)} '{name}': id '{definition.Id}' is used by '{items[firstSlot].name}' (slot {firstSlot})" +
+                        $" and '{definition.name}' (slot {slot}). Lookups return the first one.", this);
                     continue;
                 }
 
-                firstIndexById.Add(definition.Id, i);
+                firstSlotById.Add(definition.Id, slot);
             }
         }
     }

@@ -4,12 +4,6 @@ using Wreckyard.Core;
 
 namespace Wreckyard.Gameplay
 {
-    /// <summary>
-    /// Creates a visual for every placed item that has a definition id, and destroys it when the item is
-    /// removed (directly, by bomb, on clear or on grid resize). Visuals sit under a "Placed Items" root at
-    /// the anchor cell center, rotated 90 degrees counter-clockwise per rotation step and scaled by cellSize,
-    /// and follow the grid when it resizes, moves or changes cell size. Play mode only.
-    /// </summary>
     [DisallowMultipleComponent]
     public class PlacedItemSpawner : MonoBehaviour
     {
@@ -27,10 +21,6 @@ namespace Wreckyard.Gameplay
         private Transform parent;
         private bool rebuildRequested;
 
-        /// <summary>
-        /// Destroys every visual and spawns them again from the occupancy's current items, in id order.
-        /// Only works in Play mode while this component is enabled.
-        /// </summary>
         [ContextMenu("Rebuild")]
         public void Rebuild()
         {
@@ -97,7 +87,6 @@ namespace Wreckyard.Gameplay
                 SubscribeToGrid(grid);
             }
 
-            // Spawning inside OnValidate is not safe, so the rebuild waits for the next Update.
             rebuildRequested = true;
         }
 
@@ -189,7 +178,6 @@ namespace Wreckyard.Gameplay
 
         private GridModel CurrentModel()
         {
-            // The grid's model is always current; the occupancy's may lag behind during a Resized event.
             if (grid != null && grid.Model != null)
             {
                 return grid.Model;

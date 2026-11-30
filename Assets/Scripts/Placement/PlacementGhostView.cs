@@ -4,12 +4,6 @@ using Wreckyard.Core;
 
 namespace Wreckyard.Gameplay
 {
-    /// <summary>
-    /// Runtime ghost of the cursor's selected item: one sprite per footprint cell at the cursor cell and allowed
-    /// rotation, tinted with the valid color when the placement check is Ok and the invalid color otherwise.
-    /// Re-checked every frame, so it is never stale (some occupancy changes raise no event). Sprites live under
-    /// their own root object, pooled, and destroyed on disable. Play mode only.
-    /// </summary>
     [DisallowMultipleComponent]
     public class PlacementGhostView : MonoBehaviour
     {
@@ -35,41 +29,9 @@ namespace Wreckyard.Gameplay
 
         private void LateUpdate()
         {
-            int shown = 0;
-            PlacementCursorConfig config = cursor != null ? cursor.Config : null;
+            int shownCount = ShowPreview();
 
-            if (cursor != null && cursor.isActiveAndEnabled && config != null
-                && cursor.TryGetPreview(cellBuffer, out PlacementResult result))
-            {
-                Sprite sprite = config.CellSprite;
-                if (sprite == null)
-                {
-                    if (!warnedMissingSprite)
-                    {
-                        warnedMissingSprite = true;
-                        Debug.LogWarning($"{nameof(PlacementGhostView)} on '{name}': the {nameof(PlacementCursorConfig)} has no cell sprite.", this);
-                    }
-                }
-                else
-                {
-                    warnedMissingSprite = false;
-                    GridModel model = cursor.Model;
-                    Vector2 cellSize = Vector2.one * model.CellSize;
-                    Color color = result == PlacementResult.Ok ? config.GhostValidColor : config.GhostInvalidColor;
-
-                    foreach (Vector2Int cell in cellBuffer)
-                    {
-                        SpriteRenderer target = GetOrCreateRenderer(shown++);
-                        target.enabled = true;
-                        target.sprite = sprite;
-                        target.color = color;
-                        target.sortingOrder = config.GhostSortingOrder;
-                        SpriteSizing.SetWorldSize(target.transform, sprite, model.CellToWorldCenter(cell), cellSize);
-                    }
-                }
-            }
-
-            for (int i = shown; i < renderers.Count; i++)
+            for (int i = shownCount; i < renderers.Count; i++)
             {
                 if (renderers[i] != null)
                 {
@@ -78,11 +40,55 @@ namespace Wreckyard.Gameplay
             }
         }
 
+        private int ShowPreview()
+        {
+            PlacementCursorConfig config = cursor != null ? cursor.Config : null;
+            if (config == null
+                || !cursor.isActiveAndEnabled
+                || !cursor.TryGetPreview(cellBuffer, out PlacementResult result)
+                || !HasSprite(config))
+            {
+                return 0;
+            }
+
+            GridModel model = cursor.Model;
+            Vector2 cellSize = Vector2.one * model.CellSize;
+            Color color = result == PlacementResult.Ok ? config.GhostValidColor : config.GhostInvalidColor;
+
+            for (int i = 0; i < cellBuffer.Count; i++)
+            {
+                SpriteRenderer target = GetOrCreateRenderer(i);
+                target.enabled = true;
+                target.sprite = config.CellSprite;
+                target.color = color;
+                target.sortingOrder = config.GhostSortingOrder;
+                SpriteSizing.SetWorldSize(target.transform, config.CellSprite, model.CellToWorldCenter(cellBuffer[i]), cellSize);
+            }
+
+            return cellBuffer.Count;
+        }
+
+        private bool HasSprite(PlacementCursorConfig config)
+        {
+            if (config.CellSprite != null)
+            {
+                warnedMissingSprite = false;
+                return true;
+            }
+
+            if (!warnedMissingSprite)
+            {
+                warnedMissingSprite = true;
+                Debug.LogWarning($"{nameof(PlacementGhostView)} on '{name}': the {nameof(PlacementCursorConfig)} has no cell sprite.", this);
+            }
+
+            return false;
+        }
+
         private SpriteRenderer GetOrCreateRenderer(int index)
         {
             if (container == null)
             {
-                // The old container (and its cells) may have been destroyed from outside.
                 renderers.Clear();
                 container = new GameObject(ContainerName).transform;
             }

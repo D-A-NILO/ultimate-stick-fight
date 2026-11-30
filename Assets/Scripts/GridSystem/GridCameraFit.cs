@@ -2,10 +2,6 @@ using UnityEngine;
 
 namespace Wreckyard.Core
 {
-    /// <summary>
-    /// Fits this orthographic camera to the whole grid plus a margin. Refits when the grid raises
-    /// Resized and when the camera's aspect ratio changes (checked in LateUpdate).
-    /// </summary>
     [ExecuteAlways]
     [RequireComponent(typeof(Camera))]
     public class GridCameraFit : MonoBehaviour
@@ -17,10 +13,19 @@ namespace Wreckyard.Core
         private GridBehaviour subscribedGrid;
         private float lastAspect;
 
-        /// <summary>
-        /// Centers the camera on the grid (keeping its z) and sets the orthographic size so the
-        /// whole grid plus margin is visible.
-        /// </summary>
+        private Camera TargetCamera
+        {
+            get
+            {
+                if (targetCamera == null)
+                {
+                    targetCamera = GetComponent<Camera>();
+                }
+
+                return targetCamera;
+            }
+        }
+
         public void Fit()
         {
             if (grid == null || grid.Model == null)
@@ -28,7 +33,7 @@ namespace Wreckyard.Core
                 return;
             }
 
-            Camera cam = GetCamera();
+            Camera cam = TargetCamera;
             float aspect = cam.aspect;
             if (aspect <= 0f)
             {
@@ -44,17 +49,17 @@ namespace Wreckyard.Core
             }
 
             GridModel model = grid.Model;
-            Vector2 size = model.WorldSize;
-            Vector3 center = model.Origin + (Vector3)(size * 0.5f);
+            Vector2 gridSize = model.WorldSize;
+            Vector3 gridCenter = model.Origin + (Vector3)(gridSize * 0.5f);
 
-            Vector3 position = new Vector3(center.x, center.y, transform.position.z);
-            if (transform.position != position)
+            var cameraPosition = new Vector3(gridCenter.x, gridCenter.y, transform.position.z);
+            if (transform.position != cameraPosition)
             {
-                transform.position = position;
+                transform.position = cameraPosition;
             }
 
-            float halfHeight = size.y * 0.5f + margin;
-            float halfWidth = size.x * 0.5f + margin;
+            float halfHeight = gridSize.y * 0.5f + margin;
+            float halfWidth = gridSize.x * 0.5f + margin;
             float orthographicSize = Mathf.Max(halfHeight, halfWidth / aspect);
             if (!Mathf.Approximately(cam.orthographicSize, orthographicSize))
             {
@@ -90,7 +95,7 @@ namespace Wreckyard.Core
 
         private void LateUpdate()
         {
-            if (!Mathf.Approximately(GetCamera().aspect, lastAspect))
+            if (!Mathf.Approximately(TargetCamera.aspect, lastAspect))
             {
                 Fit();
             }
@@ -114,16 +119,6 @@ namespace Wreckyard.Core
             {
                 subscribedGrid.Resized += HandleGridResized;
             }
-        }
-
-        private Camera GetCamera()
-        {
-            if (targetCamera == null)
-            {
-                targetCamera = GetComponent<Camera>();
-            }
-
-            return targetCamera;
         }
     }
 }

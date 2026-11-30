@@ -5,15 +5,11 @@ using UnityEditor;
 
 namespace Wreckyard.Core
 {
-    /// <summary>
-    /// Draws the grid's cell lines and a thicker outer border in the Scene view.
-    /// </summary>
     [RequireComponent(typeof(GridBehaviour))]
     public class GridGizmoDrawer : MonoBehaviour
     {
         [SerializeField] private bool showGrid = true;
         [SerializeField] private Color lineColor = Color.white;
-        // Only read by editor-only Handles code, so player builds would flag it as unused.
 #pragma warning disable CS0414
         [SerializeField, Min(0f)] private float borderThickness = 3f;
 #pragma warning restore CS0414

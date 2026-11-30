@@ -1,4 +1,3 @@
-using System.Text;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
@@ -6,11 +5,6 @@ using Wreckyard.Core;
 
 namespace Wreckyard.Gameplay
 {
-    /// <summary>
-    /// Keyboard source for a placement cursor, read from <see cref="Keyboard.current"/>. Keys are physical key
-    /// positions and can be rebound in the Inspector; set a key to None to unbind it. Move keys step once on
-    /// press and repeat while held, using the timing in <see cref="PlacementCursorConfig"/>.
-    /// </summary>
     [DisallowMultipleComponent]
     public class KeyboardPlacementInput : MonoBehaviour, IPlacementIntentSource
     {
@@ -26,7 +20,7 @@ namespace Wreckyard.Gameplay
         [SerializeField] private Key rotateCounterClockwise = Key.Q;
         [SerializeField] private Key rotateClockwise = Key.E;
 
-        [Header("Place (first key = first catalog entry)")]
+        [Header("Place")]
         [SerializeField] private Key[] placeSlotKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5 };
 
         [Header("Extras")]
@@ -34,9 +28,7 @@ namespace Wreckyard.Gameplay
         [SerializeField] private Key clear = Key.Backspace;
 
         private readonly HoldRepeat moveRepeat = new HoldRepeat();
-        private readonly StringBuilder textBuilder = new StringBuilder();
 
-        /// <inheritdoc/>
         public PlacementIntent ReadIntent()
         {
             Keyboard keyboard = Keyboard.current;
@@ -46,61 +38,34 @@ namespace Wreckyard.Gameplay
                 return PlacementIntent.None;
             }
 
-            var held = new Vector2Int(
+            var heldDirection = new Vector2Int(
                 Axis(keyboard, moveLeft, moveRight),
                 Axis(keyboard, moveDown, moveUp));
 
             float delay = config != null ? config.InitialRepeatDelay : 0f;
             float rate = config != null ? config.RepeatRate : 0f;
-            Vector2Int step = moveRepeat.Tick(held, Time.unscaledDeltaTime, delay, rate);
+            Vector2Int step = moveRepeat.Tick(heldDirection, Time.unscaledDeltaTime, delay, rate);
 
             int rotate = (WasPressed(keyboard, rotateCounterClockwise) ? 1 : 0) - (WasPressed(keyboard, rotateClockwise) ? 1 : 0);
 
-            int slot = PlacementIntent.NoSlot;
-            if (placeSlotKeys != null)
-            {
-                for (int i = 0; i < placeSlotKeys.Length; i++)
-                {
-                    if (WasPressed(keyboard, placeSlotKeys[i]))
-                    {
-                        slot = i;
-                        break;
-                    }
-                }
-            }
-
-            return new PlacementIntent(step, rotate, slot, WasPressed(keyboard, bomb), WasPressed(keyboard, clear));
+            return new PlacementIntent(step, rotate, PressedSlot(keyboard), WasPressed(keyboard, bomb), WasPressed(keyboard, clear));
         }
 
-        /// <summary>
-        /// Multi-line description of the current bindings, using the active keyboard layout's key names.
-        /// </summary>
         public string DescribeBindings()
         {
             Keyboard keyboard = Keyboard.current;
-            textBuilder.Clear();
-            textBuilder.Append(Label(keyboard, moveUp)).Append(' ')
-                .Append(Label(keyboard, moveLeft)).Append(' ')
-                .Append(Label(keyboard, moveDown)).Append(' ')
-                .Append(Label(keyboard, moveRight)).AppendLine("   Move (hold to repeat)");
-            textBuilder.Append(Label(keyboard, rotateCounterClockwise)).Append(" / ")
-                .Append(Label(keyboard, rotateClockwise)).AppendLine("   Rotate counter-clockwise / clockwise");
-
             int slotCount = placeSlotKeys != null ? placeSlotKeys.Length : 0;
+            var slotLabels = new string[slotCount];
             for (int i = 0; i < slotCount; i++)
             {
-                if (i > 0)
-                {
-                    textBuilder.Append(' ');
-                }
-
-                textBuilder.Append(Label(keyboard, placeSlotKeys[i]));
+                slotLabels[i] = Label(keyboard, placeSlotKeys[i]);
             }
 
-            textBuilder.Append("   Place slot 1 to ").Append(slotCount).AppendLine();
-            textBuilder.Append(Label(keyboard, bomb)).AppendLine("   Bomb around the cursor");
-            textBuilder.Append(Label(keyboard, clear)).Append("   Clear all placed items");
-            return textBuilder.ToString();
+            return $"{Label(keyboard, moveUp)} {Label(keyboard, moveLeft)} {Label(keyboard, moveDown)} {Label(keyboard, moveRight)}   Move (hold to repeat)\n"
+                + $"{Label(keyboard, rotateCounterClockwise)} / {Label(keyboard, rotateClockwise)}   Rotate counter-clockwise / clockwise\n"
+                + $"{string.Join(" ", slotLabels)}   Place slot 1 to {slotCount}\n"
+                + $"{Label(keyboard, bomb)}   Bomb around the cursor\n"
+                + $"{Label(keyboard, clear)}   Clear all placed items";
         }
 
         private void OnEnable()
@@ -114,6 +79,24 @@ namespace Wreckyard.Gameplay
         private void OnDisable()
         {
             moveRepeat.Reset();
+        }
+
+        private int PressedSlot(Keyboard keyboard)
+        {
+            if (placeSlotKeys == null)
+            {
+                return PlacementIntent.NoSlot;
+            }
+
+            for (int slot = 0; slot < placeSlotKeys.Length; slot++)
+            {
+                if (WasPressed(keyboard, placeSlotKeys[slot]))
+                {
+                    return slot;
+                }
+            }
+
+            return PlacementIntent.NoSlot;
         }
 
         private static int Axis(Keyboard keyboard, Key negative, Key positive)
@@ -144,7 +127,6 @@ namespace Wreckyard.Gameplay
             return control != null && !string.IsNullOrEmpty(control.displayName) ? control.displayName : key.ToString();
         }
 
-        /// <summary>The key's control, or null for None, unknown keys or no keyboard (the indexer would throw).</summary>
         private static KeyControl GetControl(Keyboard keyboard, Key key)
         {
             if (keyboard == null || key == Key.None)

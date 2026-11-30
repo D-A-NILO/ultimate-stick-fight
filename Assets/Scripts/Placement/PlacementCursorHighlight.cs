@@ -3,11 +3,6 @@ using Wreckyard.Core;
 
 namespace Wreckyard.Gameplay
 {
-    /// <summary>
-    /// Runtime sprite on the cursor's anchor cell. After a failed placement it shows the fail color and fades
-    /// back to the normal cursor color. The sprite lives on its own root object, created on demand and destroyed
-    /// on disable. Play mode only.
-    /// </summary>
     [DisallowMultipleComponent]
     public class PlacementCursorHighlight : MonoBehaviour
     {
@@ -51,30 +46,16 @@ namespace Wreckyard.Gameplay
             flashRemaining = Mathf.Max(0f, flashRemaining - Time.unscaledDeltaTime);
 
             PlacementCursorConfig config = cursor != null ? cursor.Config : null;
-            if (cursor == null || !cursor.isActiveAndEnabled || config == null || !cursor.IsReady)
+            if (config == null || !cursor.isActiveAndEnabled || !cursor.IsReady || !HasSprite(config))
             {
                 SetVisible(false);
                 return;
             }
 
-            Sprite sprite = config.CellSprite;
-            if (sprite == null)
-            {
-                if (!warnedMissingSprite)
-                {
-                    warnedMissingSprite = true;
-                    Debug.LogWarning($"{nameof(PlacementCursorHighlight)} on '{name}': the {nameof(PlacementCursorConfig)} has no cell sprite.", this);
-                }
-
-                SetVisible(false);
-                return;
-            }
-
-            warnedMissingSprite = false;
             GridModel model = cursor.Model;
             SpriteRenderer target = GetOrCreateRenderer();
             target.enabled = true;
-            target.sprite = sprite;
+            target.sprite = config.CellSprite;
             target.sortingOrder = config.CursorSortingOrder;
 
             float duration = config.FailFlashDuration;
@@ -82,7 +63,24 @@ namespace Wreckyard.Gameplay
                 ? Color.Lerp(config.CursorColor, config.FailFlashColor, flashRemaining / duration)
                 : config.CursorColor;
 
-            SpriteSizing.SetWorldSize(target.transform, sprite, model.CellToWorldCenter(cursor.Cell), Vector2.one * model.CellSize);
+            SpriteSizing.SetWorldSize(target.transform, config.CellSprite, model.CellToWorldCenter(cursor.Cell), Vector2.one * model.CellSize);
+        }
+
+        private bool HasSprite(PlacementCursorConfig config)
+        {
+            if (config.CellSprite != null)
+            {
+                warnedMissingSprite = false;
+                return true;
+            }
+
+            if (!warnedMissingSprite)
+            {
+                warnedMissingSprite = true;
+                Debug.LogWarning($"{nameof(PlacementCursorHighlight)} on '{name}': the {nameof(PlacementCursorConfig)} has no cell sprite.", this);
+            }
+
+            return false;
         }
 
         private void HandlePlacementFailed()

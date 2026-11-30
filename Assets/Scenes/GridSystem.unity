@@ -233,7 +233,6 @@ GameObject:
   - component: {fileID: 631368544}
   - component: {fileID: 631368543}
   - component: {fileID: 631368542}
-  - component: {fileID: 631368541}
   - component: {fileID: 631368546}
   m_Layer: 0
   m_Name: Placement Cursor
@@ -242,26 +241,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &631368541
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 631368540}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 67054cb7e7aedd64ca64871124bb2e3d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Wreckyard.UI.PlacementHintOverlay
-  cursor: {fileID: 631368544}
-  keyboard: {fileID: 631368543}
-  fontSize: 18
-  margin: 12
-  padding: 8
-  referenceHeight: 1080
-  textColor: {r: 1, g: 1, b: 1, a: 1}
-  backgroundColor: {r: 0, g: 0, b: 0, a: 0.6}
 --- !u!114 &631368542
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -629,7 +608,7 @@ Camera:
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 7.0336394
+  orthographic size: 7.0297027
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2

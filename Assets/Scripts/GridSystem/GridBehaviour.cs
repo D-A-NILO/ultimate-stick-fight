@@ -3,12 +3,6 @@ using UnityEngine;
 
 namespace Wreckyard.Core
 {
-    /// <summary>
-    /// Scene grid. Owns the current <see cref="GridModel"/>, uses this transform's position as the origin,
-    /// and rebuilds when the config is edited, when <see cref="Resize"/> is called, or when the object moves.
-    /// Code-driven resizes never write to the config asset. The latest change wins: editing the config
-    /// clears any active code override.
-    /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
     public class GridBehaviour : MonoBehaviour
@@ -21,19 +15,12 @@ namespace Wreckyard.Core
         private int overrideRows;
         private Vector3 lastOrigin;
 
-        /// <summary>Raised after every rebuild with the new model.</summary>
         public event Action<GridModel> Resized;
 
-        /// <summary>The config asset this grid reads from.</summary>
         public GridConfig Config => config;
 
-        /// <summary>The current grid. Null only when no config is assigned.</summary>
         public GridModel Model { get; private set; }
 
-        /// <summary>
-        /// Overrides columns and rows from code (clamped to at least 1). Cell size still comes from the config.
-        /// The config asset is not modified.
-        /// </summary>
         public void Resize(int columns, int rows)
         {
             hasResizeOverride = true;
@@ -42,7 +29,6 @@ namespace Wreckyard.Core
             Rebuild();
         }
 
-        /// <summary>Drops any code override and rebuilds from the config values.</summary>
         public void ClearResizeOverride()
         {
             hasResizeOverride = false;
@@ -68,8 +54,7 @@ namespace Wreckyard.Core
             }
 
             SubscribeTo(config);
-            hasResizeOverride = false;
-            Rebuild();
+            HandleConfigChanged();
         }
 
         private void Update()
