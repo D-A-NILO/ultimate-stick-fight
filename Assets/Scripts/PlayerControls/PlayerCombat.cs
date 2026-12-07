@@ -36,13 +36,14 @@ public class PlayerCombat : MonoBehaviour
         attackAction = InputSystem.actions.FindAction("Attack");
     }
 
-    private void Update()
+    public void Attack(InputAction.CallbackContext context)
     {
-        if (attackAction.WasPressedThisFrame() && canAttack)
+        if (context.performed && canAttack)
         {
             StartCoroutine(Attack());
         }
     }
+
 
     private IEnumerator Attack()
     {

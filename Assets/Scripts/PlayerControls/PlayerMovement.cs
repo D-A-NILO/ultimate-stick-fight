@@ -58,24 +58,49 @@ public class PlayerMovement : MonoBehaviour
     private float facingDirection = 1f;
     private Vector2 dashDirection;
 
-    private InputAction moveAction;
-    private InputAction jumpAction;
-    private InputAction dashAction;
+
+    private bool jumpHeld;
+
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
-
-        moveAction = InputSystem.actions.FindAction("Move");
-        jumpAction = InputSystem.actions.FindAction("Jump");
-        dashAction = InputSystem.actions.FindAction("Dash");
         originalGravity = rb.gravityScale;
+    }
+
+    public void Move(InputAction.CallbackContext context)
+    {
+        movement = context.ReadValue<Vector2>();
+    }
+
+    public void Jump(InputAction.CallbackContext context)
+    {
+        // Stop jump when button is released
+        if (context.performed)
+        {
+            jumpBufferCounter = jumpBufferTime;
+            jumpHeld = true;
+        }
+        else if (context.canceled)
+        {
+            isJumping = false;
+            jumpHeld = false;
+        }
+    }
+
+    public void Dash(InputAction.CallbackContext context)
+    {
+        // Check for dash input
+        if (context.performed &&
+            Time.time >= nextDashTime &&
+            !isDashing)
+        {
+            StartCoroutine(Dash());
+        }
     }
 
     private void Update()
     {
-        movement = moveAction.ReadValue<Vector2>();
-
         CheckGround();
         CheckWall();
         WallSlide();
@@ -98,14 +123,10 @@ public class PlayerMovement : MonoBehaviour
             coyoteTimeCounter = 0f;
         }
 
-        // Stop jump when button is released
-        if (jumpAction.WasReleasedThisFrame())
-        {
-            isJumping = false;
-        }
+
 
         // Variable jump height
-        if (isJumping && jumpAction.IsPressed())
+        if (isJumping && jumpHeld)
         {
             if (jumpTime < maxJumpTime)
             {
@@ -124,13 +145,7 @@ public class PlayerMovement : MonoBehaviour
             facingDirection = Mathf.Sign(movement.x);
         }
 
-        // Check for dash input
-        if (dashAction.WasPressedThisFrame() &&
-            Time.time >= nextDashTime &&
-            !isDashing)
-        {
-            StartCoroutine(Dash());
-        }
+
 
         // Coyote Time
         if (isGrounded)
@@ -143,11 +158,7 @@ public class PlayerMovement : MonoBehaviour
         }
 
         // Jump Buffering
-        if (jumpAction.WasPressedThisFrame())
-        {
-            jumpBufferCounter = jumpBufferTime;
-        }
-        else
+        if (jumpBufferCounter > 0f)
         {
             jumpBufferCounter -= Time.deltaTime;
         }
@@ -204,11 +215,19 @@ public class PlayerMovement : MonoBehaviour
 
     private void CheckGround()
     {
-        isGrounded = Physics2D.Raycast(
+        RaycastHit2D hit = Physics2D.Raycast(
             groundCheck.position,
             Vector2.down,
             groundCheckDistance,
             groundLayer
+        );
+
+        isGrounded = hit.collider != null;
+
+        Debug.DrawRay(
+            groundCheck.position,
+            Vector2.down * groundCheckDistance,
+            isGrounded ? Color.green : Color.red
         );
     }
     private void WallSlide()
@@ -231,7 +250,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void WallJump()
     {
-        if (jumpAction.WasPressedThisFrame() &&
+        if (jumpBufferCounter > 0f &&
             isTouchingWall && !isGrounded && !isDashing)
         {
             // Jump away from the wall
@@ -282,7 +301,7 @@ public class PlayerMovement : MonoBehaviour
         // Determine dash direction
         if (movement.sqrMagnitude > 0.01f)
         {
-            dashDirection = movement.normalized;
+            dashDirection = new Vector2(Mathf.Sign(movement.x), 0f);
         }
         else
         {
