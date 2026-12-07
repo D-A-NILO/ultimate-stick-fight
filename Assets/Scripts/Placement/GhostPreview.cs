@@ -5,11 +5,11 @@ using Wreckyard.Core;
 namespace Wreckyard.Gameplay
 {
     [DisallowMultipleComponent]
-    public class PlacementGhostView : MonoBehaviour
+    public class GhostPreview : MonoBehaviour
     {
         private const string ContainerName = "Placement Ghost";
 
-        [SerializeField] private PlacementCursor cursor;
+        [SerializeField] private BuildCursor cursor;
 
         private readonly List<SpriteRenderer> renderers = new List<SpriteRenderer>();
         private readonly List<Vector2Int> cellBuffer = new List<Vector2Int>();
@@ -42,7 +42,7 @@ namespace Wreckyard.Gameplay
 
         private int ShowPreview()
         {
-            PlacementCursorConfig config = cursor != null ? cursor.Config : null;
+            CursorSettings config = cursor != null ? cursor.Config : null;
             if (config == null
                 || !cursor.isActiveAndEnabled
                 || !cursor.TryGetPreview(cellBuffer, out PlacementResult result)
@@ -68,7 +68,7 @@ namespace Wreckyard.Gameplay
             return cellBuffer.Count;
         }
 
-        private bool HasSprite(PlacementCursorConfig config)
+        private bool HasSprite(CursorSettings config)
         {
             if (config.CellSprite != null)
             {
@@ -79,7 +79,7 @@ namespace Wreckyard.Gameplay
             if (!warnedMissingSprite)
             {
                 warnedMissingSprite = true;
-                Debug.LogWarning($"{nameof(PlacementGhostView)} on '{name}': the {nameof(PlacementCursorConfig)} has no cell sprite.", this);
+                Debug.LogWarning($"{nameof(GhostPreview)} on '{name}': the {nameof(CursorSettings)} has no cell sprite.", this);
             }
 
             return false;

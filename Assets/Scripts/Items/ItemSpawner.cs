@@ -5,7 +5,7 @@ using Wreckyard.Core;
 namespace Wreckyard.Gameplay
 {
     [DisallowMultipleComponent]
-    public class PlacedItemSpawner : MonoBehaviour
+    public class ItemSpawner : MonoBehaviour
     {
         private const string ParentName = "Placed Items";
         private const float DegreesPerRotationStep = 360f / Footprint.RotationSteps;
@@ -26,7 +26,7 @@ namespace Wreckyard.Gameplay
         {
             if (!Application.isPlaying || !isActiveAndEnabled)
             {
-                Debug.LogWarning($"{nameof(PlacedItemSpawner)} on '{name}': placed item visuals exist only in Play mode while enabled.", this);
+                Debug.LogWarning($"{nameof(ItemSpawner)} on '{name}': placed item visuals exist only in Play mode while enabled.", this);
                 return;
             }
 
@@ -53,7 +53,7 @@ namespace Wreckyard.Gameplay
         {
             if (grid == null || occupancyBehaviour == null)
             {
-                Debug.LogWarning($"{nameof(PlacedItemSpawner)} on '{name}' needs a {nameof(GridBehaviour)} and a {nameof(GridOccupancyBehaviour)}.", this);
+                Debug.LogWarning($"{nameof(ItemSpawner)} on '{name}' needs a {nameof(GridBehaviour)} and a {nameof(GridOccupancyBehaviour)}.", this);
             }
 
             SubscribeToGrid(grid);
@@ -139,19 +139,19 @@ namespace Wreckyard.Gameplay
 
             if (catalog == null)
             {
-                Debug.LogWarning($"{nameof(PlacedItemSpawner)} on '{name}' has no {nameof(ItemCatalog)}; item {item.Id} gets no visual.", this);
+                Debug.LogWarning($"{nameof(ItemSpawner)} on '{name}' has no {nameof(ItemCatalog)}; item {item.Id} gets no visual.", this);
                 return;
             }
 
             if (!catalog.TryGet(item.DefinitionId, out ItemDefinition definition))
             {
-                Debug.LogWarning($"{nameof(PlacedItemSpawner)} on '{name}': no definition with id '{item.DefinitionId}' in catalog '{catalog.name}'; item {item.Id} gets no visual.", this);
+                Debug.LogWarning($"{nameof(ItemSpawner)} on '{name}': no definition with id '{item.DefinitionId}' in catalog '{catalog.name}'; item {item.Id} gets no visual.", this);
                 return;
             }
 
             if (definition.Prefab == null)
             {
-                Debug.LogWarning($"{nameof(PlacedItemSpawner)} on '{name}': definition '{definition.name}' has no prefab; item {item.Id} gets no visual.", this);
+                Debug.LogWarning($"{nameof(ItemSpawner)} on '{name}': definition '{definition.name}' has no prefab; item {item.Id} gets no visual.", this);
                 return;
             }
 

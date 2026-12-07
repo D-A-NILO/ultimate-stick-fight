@@ -1,16 +1,17 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using Wreckyard.Core;
 
 namespace Wreckyard.Gameplay
 {
-    [DisallowMultipleComponent]
-    public class PlacementCursorHighlight : MonoBehaviour
+    public class CursorHighlight : MonoBehaviour
     {
-        private const string ObjectName = "Placement Cursor Highlight";
 
-        [SerializeField] private PlacementCursor cursor;
 
-        private PlacementCursor subscribedCursor;
+        [SerializeField] private BuildCursor cursor;
+        [SerializeField] private PlayerInput playerInput;
+
+        private BuildCursor subscribedCursor;
         private SpriteRenderer highlight;
         private float flashRemaining;
         private bool warnedMissingSprite;
@@ -45,7 +46,7 @@ namespace Wreckyard.Gameplay
         {
             flashRemaining = Mathf.Max(0f, flashRemaining - Time.unscaledDeltaTime);
 
-            PlacementCursorConfig config = cursor != null ? cursor.Config : null;
+            CursorSettings config = cursor != null ? cursor.Config : null;
             if (config == null || !cursor.isActiveAndEnabled || !cursor.IsReady || !HasSprite(config))
             {
                 SetVisible(false);
@@ -58,15 +59,26 @@ namespace Wreckyard.Gameplay
             target.sprite = config.CellSprite;
             target.sortingOrder = config.CursorSortingOrder;
 
+            Color baseColor = config.CursorColor;
+            if (playerInput != null)
+            {
+                baseColor = config.GetPlayerColor(playerInput.playerIndex);
+            }
+
             float duration = config.FailFlashDuration;
-            target.color = flashRemaining > 0f && duration > 0f
-                ? Color.Lerp(config.CursorColor, config.FailFlashColor, flashRemaining / duration)
-                : config.CursorColor;
+            if (flashRemaining > 0f && duration > 0f)
+            {
+                target.color = Color.Lerp(baseColor, config.FailFlashColor, flashRemaining / duration);
+            }
+            else
+            {
+                target.color = baseColor;
+            }
 
             SpriteSizing.SetWorldSize(target.transform, config.CellSprite, model.CellToWorldCenter(cursor.Cell), Vector2.one * model.CellSize);
         }
 
-        private bool HasSprite(PlacementCursorConfig config)
+        private bool HasSprite(CursorSettings config)
         {
             if (config.CellSprite != null)
             {
@@ -77,7 +89,7 @@ namespace Wreckyard.Gameplay
             if (!warnedMissingSprite)
             {
                 warnedMissingSprite = true;
-                Debug.LogWarning($"{nameof(PlacementCursorHighlight)} on '{name}': the {nameof(PlacementCursorConfig)} has no cell sprite.", this);
+                Debug.LogWarning($"{nameof(CursorHighlight)} on '{name}': the {nameof(CursorSettings)} has no cell sprite.", this);
             }
 
             return false;
@@ -85,7 +97,7 @@ namespace Wreckyard.Gameplay
 
         private void HandlePlacementFailed()
         {
-            PlacementCursorConfig config = cursor != null ? cursor.Config : null;
+            CursorSettings config = cursor != null ? cursor.Config : null;
             flashRemaining = config != null ? config.FailFlashDuration : 0f;
         }
 
@@ -101,13 +113,13 @@ namespace Wreckyard.Gameplay
         {
             if (highlight == null)
             {
-                highlight = new GameObject(ObjectName).AddComponent<SpriteRenderer>();
+                highlight = new GameObject("Cursor Highlight").AddComponent<SpriteRenderer>();
             }
 
             return highlight;
         }
 
-        private void SubscribeTo(PlacementCursor target)
+        private void SubscribeTo(BuildCursor target)
         {
             if (subscribedCursor is not null)
             {

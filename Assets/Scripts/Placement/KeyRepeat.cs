@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Wreckyard.Core
 {
-    public sealed class HoldRepeat
+    public sealed class KeyRepeat
     {
         private Vector2Int heldDirection;
         private float timeUntilRepeat;

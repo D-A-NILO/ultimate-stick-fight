@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace Wreckyard.Core
 {
-    [CreateAssetMenu(menuName = "Wreckyard/Placement Cursor Config", fileName = "PlacementCursorConfig")]
-    public class PlacementCursorConfig : ScriptableObject
+    [CreateAssetMenu(menuName = "Wreckyard/Cursor Settings", fileName = "CursorSettings")]
+    public class CursorSettings : ScriptableObject
     {
         [Header("Input repeat")]
         [SerializeField, Min(0f)] private float initialRepeatDelay = 0.35f;
@@ -16,6 +16,14 @@ namespace Wreckyard.Core
         [Header("Visuals")]
         [SerializeField] private Sprite cellSprite;
         [SerializeField] private Color cursorColor = new Color(1f, 0.9f, 0.2f, 0.55f);
+        [SerializeField]
+        private Color[] playerColors =
+        {
+            new Color(0.95f, 0.25f, 0.25f, 0.6f),
+            new Color(0.25f, 0.5f, 0.95f, 0.6f),
+            new Color(0.3f, 0.85f, 0.35f, 0.6f),
+            new Color(0.95f, 0.85f, 0.2f, 0.6f)
+        };
         [SerializeField] private Color failFlashColor = new Color(1f, 0.15f, 0.15f, 0.95f);
         [SerializeField, Min(0f)] private float failFlashDuration = 0.25f;
         [SerializeField] private Color ghostValidColor = new Color(0.2f, 0.9f, 0.3f, 0.5f);
@@ -46,5 +54,15 @@ namespace Wreckyard.Core
         public int GhostSortingOrder => ghostSortingOrder;
 
         public int CursorSortingOrder => cursorSortingOrder;
+
+        public Color GetPlayerColor(int playerIndex)
+        {
+            if (playerColors == null || playerColors.Length == 0)
+            {
+                return cursorColor;
+            }
+
+            return playerColors[playerIndex % playerColors.Length];
+        }
     }
 }

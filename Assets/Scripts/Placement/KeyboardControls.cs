@@ -6,9 +6,9 @@ using Wreckyard.Core;
 namespace Wreckyard.Gameplay
 {
     [DisallowMultipleComponent]
-    public class KeyboardPlacementInput : MonoBehaviour, IPlacementIntentSource
+    public class KeyboardControls : MonoBehaviour, ICursorControls
     {
-        [SerializeField] private PlacementCursorConfig config;
+        [SerializeField] private CursorSettings config;
 
         [Header("Move")]
         [SerializeField] private Key moveUp = Key.W;
@@ -27,15 +27,15 @@ namespace Wreckyard.Gameplay
         [SerializeField] private Key bomb = Key.B;
         [SerializeField] private Key clear = Key.Backspace;
 
-        private readonly HoldRepeat moveRepeat = new HoldRepeat();
+        private readonly KeyRepeat moveRepeat = new KeyRepeat();
 
-        public PlacementIntent ReadIntent()
+        public CursorCommand GetCommand()
         {
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null)
             {
                 moveRepeat.Reset();
-                return PlacementIntent.None;
+                return CursorCommand.None;
             }
 
             var heldDirection = new Vector2Int(
@@ -48,7 +48,7 @@ namespace Wreckyard.Gameplay
 
             int rotate = (WasPressed(keyboard, rotateCounterClockwise) ? 1 : 0) - (WasPressed(keyboard, rotateClockwise) ? 1 : 0);
 
-            return new PlacementIntent(step, rotate, PressedSlot(keyboard), WasPressed(keyboard, bomb), WasPressed(keyboard, clear));
+            return new CursorCommand(step, rotate, PressedSlot(keyboard), WasPressed(keyboard, bomb), WasPressed(keyboard, clear));
         }
 
         public string DescribeBindings()
@@ -72,7 +72,7 @@ namespace Wreckyard.Gameplay
         {
             if (config == null)
             {
-                Debug.LogWarning($"{nameof(KeyboardPlacementInput)} on '{name}' has no {nameof(PlacementCursorConfig)}; held keys will not repeat.", this);
+                Debug.LogWarning($"{nameof(KeyboardControls)} on '{name}' has no {nameof(CursorSettings)}; held keys will not repeat.", this);
             }
         }
 
@@ -85,7 +85,7 @@ namespace Wreckyard.Gameplay
         {
             if (placeSlotKeys == null)
             {
-                return PlacementIntent.NoSlot;
+                return CursorCommand.NoSlot;
             }
 
             for (int slot = 0; slot < placeSlotKeys.Length; slot++)
@@ -96,7 +96,7 @@ namespace Wreckyard.Gameplay
                 }
             }
 
-            return PlacementIntent.NoSlot;
+            return CursorCommand.NoSlot;
         }
 
         private static int Axis(Keyboard keyboard, Key negative, Key positive)

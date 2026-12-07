@@ -5,17 +5,16 @@ using Wreckyard.Core;
 
 namespace Wreckyard.Gameplay
 {
-    [DisallowMultipleComponent]
-    public class PlacementCursor : MonoBehaviour
+    public class BuildCursor : MonoBehaviour
     {
         [SerializeField] private GridBehaviour grid;
         [SerializeField] private GridOccupancyBehaviour occupancyBehaviour;
         [SerializeField] private ItemCatalog catalog;
-        [SerializeField] private PlacementCursorConfig config;
+        [SerializeField] private CursorSettings config;
         [SerializeField] private MonoBehaviour intentSource;
 
         private GridBehaviour subscribedGrid;
-        private IPlacementIntentSource source;
+        private ICursorControls source;
         private MonoBehaviour sourceBehaviour;
         private bool hasStarted;
         private bool warnedMissingSource;
@@ -28,17 +27,17 @@ namespace Wreckyard.Gameplay
 
         public int Rotation { get; private set; }
 
-        public int SelectedSlot { get; private set; } = PlacementIntent.NoSlot;
+        public int SelectedSlot { get; private set; } = CursorCommand.NoSlot;
 
         public ItemCatalog Catalog => catalog;
 
-        public PlacementCursorConfig Config => config;
+        public CursorSettings Config => config;
 
         public GridModel Model => grid != null ? grid.Model : null;
 
         private GridOccupancy Occupancy => occupancyBehaviour != null ? occupancyBehaviour.Occupancy : null;
 
-        public void Apply(PlacementIntent intent)
+        public void Apply(CursorCommand intent)
         {
             if (!EnsureStarted())
             {
@@ -101,9 +100,14 @@ namespace Wreckyard.Gameplay
 
         private void OnEnable()
         {
-            if (grid == null || occupancyBehaviour == null || catalog == null || config == null)
+            if (grid == null)
             {
-                Debug.LogWarning($"{nameof(PlacementCursor)} on '{name}' needs a {nameof(GridBehaviour)}, a {nameof(GridOccupancyBehaviour)}, an {nameof(ItemCatalog)} and a {nameof(PlacementCursorConfig)}.", this);
+                grid = FindFirstObjectByType<GridBehaviour>();
+            }
+
+            if (occupancyBehaviour == null)
+            {
+                occupancyBehaviour = FindFirstObjectByType<GridOccupancyBehaviour>();
             }
 
             SubscribeToGrid(grid);
@@ -118,11 +122,6 @@ namespace Wreckyard.Gameplay
 
         private void OnValidate()
         {
-            if (intentSource != null && intentSource is not IPlacementIntentSource)
-            {
-                Debug.LogWarning($"{nameof(PlacementCursor)} on '{name}': '{intentSource.GetType().Name}' does not implement {nameof(IPlacementIntentSource)}, so it was cleared.", this);
-                intentSource = null;
-            }
 
             if (!Application.isPlaying || !isActiveAndEnabled)
             {
@@ -155,7 +154,7 @@ namespace Wreckyard.Gameplay
 
             if (sourceBehaviour.isActiveAndEnabled)
             {
-                Apply(source.ReadIntent());
+                Apply(source.GetCommand());
             }
         }
 
@@ -183,7 +182,7 @@ namespace Wreckyard.Gameplay
             {
                 hasStarted = true;
                 Cell = new Vector2Int(model.Columns / 2, model.Rows / 2);
-                SelectedSlot = config != null ? config.StartingSlot : PlacementIntent.NoSlot;
+                SelectedSlot = config != null ? config.StartingSlot : CursorCommand.NoSlot;
             }
 
             return true;
@@ -202,7 +201,7 @@ namespace Wreckyard.Gameplay
             GridOccupancy occupancy = Occupancy;
             if (occupancy == null || config == null)
             {
-                Fail($"Place {definition.name}: needs an occupancy and a {nameof(PlacementCursorConfig)}.");
+                Fail($"Place {definition.name}: needs an occupancy and a {nameof(CursorSettings)}.");
                 return;
             }
 
@@ -230,11 +229,6 @@ namespace Wreckyard.Gameplay
         {
             GridOccupancy occupancy = Occupancy;
             PlacementConfig placementConfig = occupancyBehaviour != null ? occupancyBehaviour.Config : null;
-            if (occupancy == null || placementConfig == null)
-            {
-                Debug.LogWarning($"{nameof(PlacementCursor)} on '{name}': bomb needs an occupancy with a {nameof(PlacementConfig)}.", this);
-                return;
-            }
 
             occupancy.Bomb(Cell, placementConfig.BombSize);
         }
@@ -242,18 +236,13 @@ namespace Wreckyard.Gameplay
         private void Clear()
         {
             GridOccupancy occupancy = Occupancy;
-            if (occupancy == null)
-            {
-                Debug.LogWarning($"{nameof(PlacementCursor)} on '{name}': clear needs an occupancy.", this);
-                return;
-            }
 
             occupancy.ClearPlaced();
         }
 
         private void Fail(string reason)
         {
-            Debug.Log($"[{nameof(PlacementCursor)}] {reason}", this);
+            Debug.Log($"[{nameof(BuildCursor)}] {reason}", this);
             PlacementFailed?.Invoke();
         }
 
@@ -292,20 +281,11 @@ namespace Wreckyard.Gameplay
 
         private void ResolveSource()
         {
-            sourceBehaviour = intentSource != null && intentSource is IPlacementIntentSource
+            sourceBehaviour = intentSource != null && intentSource is ICursorControls
                 ? intentSource
-                : GetComponent<IPlacementIntentSource>() as MonoBehaviour;
-            source = sourceBehaviour as IPlacementIntentSource;
+                : GetComponent<ICursorControls>() as MonoBehaviour;
+            source = sourceBehaviour as ICursorControls;
 
-            if (sourceBehaviour != null)
-            {
-                warnedMissingSource = false;
-            }
-            else if (!warnedMissingSource)
-            {
-                warnedMissingSource = true;
-                Debug.LogWarning($"{nameof(PlacementCursor)} on '{name}' has no {nameof(IPlacementIntentSource)}; it will not react to input.", this);
-            }
         }
 
         private void SubscribeToGrid(GridBehaviour target)
