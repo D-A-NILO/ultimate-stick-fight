@@ -1,15 +1,21 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class PlayerAim : MonoBehaviour
 {
     [SerializeField] private Transform attackPoint;
     [SerializeField] private float attackDistance = 0.8f;
 
+
+    private InputAction aimAct;
+
     private Camera mainCamera;
 
     private void Awake()
     {
         mainCamera = Camera.main;
+
+        aimAct = InputSystem.actions.FindAction("Aim");
     }
 
     private void Update()
@@ -19,25 +25,29 @@ public class PlayerAim : MonoBehaviour
 
     private void Aim()
     {
-        // Get mouse position in world space
-        Vector3 mousePosition = Input.mousePosition;
+        Vector2 mouseScreenPosition = aimAct.ReadValue<Vector2>();
 
-        mousePosition.z = Mathf.Abs(
-            mainCamera.transform.position.z - transform.position.z
+        Vector3 mousePosition = new Vector3(
+            mouseScreenPosition.x,
+            mouseScreenPosition.y,
+            Mathf.Abs(mainCamera.transform.position.z - transform.position.z)
         );
 
         mousePosition = mainCamera.ScreenToWorldPoint(mousePosition);
 
-        // Calculate direction from player to mouse
-        Vector2 direction = (mousePosition - transform.position).normalized;
+        Vector2 direction = (
+            (Vector2)mousePosition - (Vector2)transform.position
+        ).normalized;
 
-        // Position attack point around player
         attackPoint.position = transform.position +
             (Vector3)(direction * attackDistance);
 
-        // Rotate attack point towards mouse
-        float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+        float angle = Mathf.Atan2(
+            direction.y,
+            direction.x
+        ) * Mathf.Rad2Deg;
 
-        attackPoint.rotation = Quaternion.AngleAxis(angle, Vector3.forward);
+        attackPoint.rotation = Quaternion.Euler(0f, 0f, angle);
     }
 }
+

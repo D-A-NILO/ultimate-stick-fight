@@ -1569,8 +1569,12 @@ MonoBehaviour:
   punchDamage: 10
   punchDuration: 0.15
   punchCooldown: 0.4
-  upwardsKB: 1
+  punchReach: 0.8
+  punchKnockback: 1
+  punchUpwardsKB: 0.3
   attackCollider: {fileID: 1469491439}
+  playerInventory: {fileID: 1583586037}
+  attackPoint: {fileID: 1469491437}
 --- !u!114 &1583586035
 MonoBehaviour:
   m_ObjectHideFlags: 0

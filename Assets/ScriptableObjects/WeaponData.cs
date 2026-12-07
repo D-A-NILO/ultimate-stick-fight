@@ -5,4 +5,10 @@ public class WeaponData : ScriptableObject
 {
     public string weaponName;
     public GameObject weaponPrefab;
+
+    public float weaponDamage;
+    public float weaponAttackSpeed;
+    public float weaponReach;
+    public float knockback;
+    public float upwardsKnockback;
 }

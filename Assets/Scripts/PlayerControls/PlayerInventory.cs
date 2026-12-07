@@ -8,6 +8,8 @@ public class PlayerInventory : MonoBehaviour
     public WeaponData heldWeapon;
     private GameObject equippedWeapon;
 
+    public WeaponData WeaponEquipped { get; private set; }
+
     public bool HasWeapon()
     { 
         return heldWeapon != null;
@@ -15,6 +17,8 @@ public class PlayerInventory : MonoBehaviour
 
     public void AddWeapon(WeaponData weapon)
     {
+        WeaponEquipped = weapon;
+
         if (heldWeapon = null)
         {
             return;

@@ -83,7 +83,7 @@ public class PlayerBlock : MonoBehaviour
         }
 
         Debug.Log("Player took " + damage + " damage.");
-        playerHealth.TakeDamage(damage);
+        playerHealth.TakeDamage(damage, Vector2.zero);
     }
 }
 

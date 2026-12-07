@@ -18,7 +18,7 @@ public class Health : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
     }
 
-    public void TakeDamage(float damage, Vector2 knockbackDirection = default)
+    public void TakeDamage(float damage, Vector2 knockback)
     {
         currentHealth -= damage;
 
@@ -27,13 +27,8 @@ public class Health : MonoBehaviour
         // Apply knockback
         if (rb != null)
         {
-            rb.AddForce(
-                knockbackDirection.normalized * knockbackForce,
-                ForceMode2D.Impulse
-            );
+            rb.AddForce(knockback * knockbackForce,ForceMode2D.Impulse);
 
-            Debug.Log("Knockback applied: " + knockbackForce);
-            Debug.Log("Velocity: " + rb.linearVelocity);
         }
         else
         {

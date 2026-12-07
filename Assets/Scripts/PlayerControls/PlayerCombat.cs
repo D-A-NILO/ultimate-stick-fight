@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class PlayerCombat : MonoBehaviour
 {
@@ -8,50 +9,61 @@ public class PlayerCombat : MonoBehaviour
     [SerializeField] private float punchDamage = 10f;
     [SerializeField] private float punchDuration = 0.15f;
     [SerializeField] private float punchCooldown = 0.4f;
-    [SerializeField] private float upwardsKB = 0.3f;
+    [SerializeField] private float punchReach = 0.8f;
+    [SerializeField] private float punchKnockback = 5f;
+    [SerializeField] private float punchUpwardsKB = 0.3f;
 
     [Header("References")]
     [SerializeField] private Collider2D attackCollider;
+    [SerializeField] private PlayerInventory playerInventory;
+    [SerializeField] private Transform attackPoint;
 
-    private bool canPunch = true;
 
+    private InputAction attackAction;
+    private bool canAttack = true;
     private HashSet<Health> hitTargets = new HashSet<Health>();
 
-    private void Start()
+    private WeaponData CurrentWeapon => playerInventory != null ? playerInventory.WeaponEquipped : null;
+
+    private float Damage => CurrentWeapon != null ? CurrentWeapon.weaponDamage : punchDamage;
+    private float AttackSpeed => CurrentWeapon != null ? CurrentWeapon.weaponAttackSpeed : punchCooldown;
+    private float Reach => CurrentWeapon != null ? CurrentWeapon.weaponReach : punchReach;
+    private float Knockback => CurrentWeapon != null ? CurrentWeapon.knockback : punchKnockback;
+    private float UpwardsKnockback => CurrentWeapon != null ? CurrentWeapon.upwardsKnockback : punchUpwardsKB;
+
+    private void Awake()
     {
-        //attackCollider.enabled = false;
+        attackAction = InputSystem.actions.FindAction("Attack");
     }
 
     private void Update()
     {
-        if (Input.GetMouseButtonDown(0) && canPunch)
+        if (attackAction.WasPressedThisFrame() && canAttack)
         {
-            StartCoroutine(Punch());
+            StartCoroutine(Attack());
         }
     }
 
-    private IEnumerator Punch()
+    private IEnumerator Attack()
     {
-        canPunch = false;
-
-        // Reset targets hit by the previous punch
+        canAttack = false;
         hitTargets.Clear();
 
-        // Activate punch hitbox
+        attackPoint.localPosition = attackPoint.localPosition.normalized * Reach;
+
         attackCollider.enabled = true;
 
         yield return new WaitForSeconds(punchDuration);
 
-        // Deactivate punch hitbox
         attackCollider.enabled = false;
 
-        // Wait for remaining cooldown
         yield return new WaitForSeconds(
             Mathf.Max(0f, punchCooldown - punchDuration)
         );
 
-        canPunch = true;
+        canAttack = true;
     }
+
 
     private void OnTriggerEnter2D(Collider2D other)
     {
@@ -65,8 +77,8 @@ public class PlayerCombat : MonoBehaviour
 
         hitTargets.Add(target);
 
-        Vector2 knockbackDirection = new Vector2(Mathf.Sign(other.transform.position.x - transform.position.x),upwardsKB).normalized;
+        Vector2 knockbackDirection = new Vector2(Mathf.Sign(other.transform.position.x - transform.position.x),UpwardsKnockback).normalized;
 
-        target.TakeDamage(punchDamage, knockbackDirection);
+        target.TakeDamage(Damage, knockbackDirection * Knockback);
     }
 }

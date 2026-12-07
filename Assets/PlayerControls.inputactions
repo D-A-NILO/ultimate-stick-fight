@@ -71,7 +71,7 @@
             ]
         },
         {
-            "name": "PlayerMovement",
+            "name": "PlayerControls",
             "id": "48e7c775-dd29-48df-a017-6892b98da08a",
             "actions": [
                 {
@@ -96,6 +96,24 @@
                     "name": "Dash",
                     "type": "Button",
                     "id": "f7821625-6a1b-44e2-afe6-c7dd7d44a816",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Aim",
+                    "type": "Value",
+                    "id": "2cb71faa-2500-4313-b5a0-1c0547426695",
+                    "expectedControlType": "Vector2",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "Attack",
+                    "type": "Button",
+                    "id": "c7eaca28-5b8a-4d2c-99cc-c00beffc3663",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -177,6 +195,28 @@
                     "processors": "",
                     "groups": "",
                     "action": "Dash",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "06b4b13f-2752-4b93-a7c4-f51bcf788ead",
+                    "path": "<Mouse>/position",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Aim",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "efa804c0-493f-4c2f-92a4-34ac23e41115",
+                    "path": "<Mouse>/leftButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Attack",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }
