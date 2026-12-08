@@ -14,8 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponData
   weaponName: Sword
   weaponPrefab: {fileID: 7745509403789189982, guid: eafb118d6dde48a479cb0b6362174e45, type: 3}
+  thrownPrefab: {fileID: 3381354585840037540, guid: 0050e46d49b2fde4a9f5841f3fa276f6, type: 3}
   weaponDamage: 20
   weaponAttackSpeed: 50
   weaponReach: 1.5
   knockback: 1
   upwardsKnockback: 0.3
+  throwSpeed: 15
