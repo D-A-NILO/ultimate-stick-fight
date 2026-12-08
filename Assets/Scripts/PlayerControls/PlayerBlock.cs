@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class PlayerBlock : MonoBehaviour
 {
@@ -28,17 +29,12 @@ public class PlayerBlock : MonoBehaviour
         {
             Debug.Log("BLOCKING");
         }
-
-        if (Input.GetKeyDown(KeyCode.E))
-        {
-            TakeHit(10f, gameObject);
-        }
     }
 
-    private void HandleDefense()
+    public void Block(InputAction.CallbackContext context)
     {
-        // Right click pressed
-        if (Input.GetMouseButtonDown(1))
+        // Block button pressed
+        if (context.started)
         {
             isBlocking = true;
             isParrying = true;
@@ -46,6 +42,16 @@ public class PlayerBlock : MonoBehaviour
             parryTimer = parryDuration;
         }
 
+        // Block button released
+        if (context.canceled)
+        {
+            isBlocking = false;
+            isParrying = false;
+        }
+    }
+
+    private void HandleDefense()
+    {
         // Parry timer
         if (isParrying)
         {
@@ -56,16 +62,9 @@ public class PlayerBlock : MonoBehaviour
                 isParrying = false;
             }
         }
-
-        // Right click released
-        if (Input.GetMouseButtonUp(1))
-        {
-            isBlocking = false;
-            isParrying = false;
-        }
     }
 
-    public void TakeHit(float damage, GameObject attacker)
+    public void TakeHit(float damage, GameObject attacker,Vector2 knockback)
     {
         if (isParrying)
         {
@@ -82,7 +81,6 @@ public class PlayerBlock : MonoBehaviour
             Debug.Log("Blocked attack! Reduced damage.");
         }
 
-        Debug.Log("Player took " + damage + " damage.");
         playerHealth.TakeDamage(damage, Vector2.zero);
     }
 }

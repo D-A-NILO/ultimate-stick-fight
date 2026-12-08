@@ -676,6 +676,22 @@ MonoBehaviour:
         m_CallState: 2
     m_ActionId: c7eaca28-5b8a-4d2c-99cc-c00beffc3663
     m_ActionName: 'PlayerControls/Attack[/Mouse/leftButton]'
+  - m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 2315283222164472115}
+        m_TargetAssemblyTypeName: PlayerBlock, Assembly-CSharp
+        m_MethodName: Block
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+    m_ActionId: 8b73acad-fe56-4570-94a8-8b4040bdb444
+    m_ActionName: 'PlayerControls/Block[/Mouse/rightButton,/XInputControllerWindows/leftTrigger]'
   m_NeverAutoSwitchControlSchemes: 1
   m_DefaultControlScheme: 
   m_DefaultActionMap: PlayerControls

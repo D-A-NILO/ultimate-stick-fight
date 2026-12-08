@@ -76,10 +76,25 @@ public class PlayerCombat : MonoBehaviour
         if (target == null || hitTargets.Contains(target))
             return;
 
+        if (target.gameObject == GetComponentInParent<Health>().gameObject)
+            return;
+
         hitTargets.Add(target);
 
         Vector2 knockbackDirection = new Vector2(Mathf.Sign(other.transform.position.x - transform.position.x),UpwardsKnockback).normalized;
 
-        target.TakeDamage(Damage, knockbackDirection * Knockback);
+        Vector2 knockback = knockbackDirection * Knockback;
+
+        // Check if the target has a blocking component
+        PlayerBlock targetBlock = target.GetComponent<PlayerBlock>();
+
+        if (targetBlock != null)
+        {
+            targetBlock.TakeHit(Damage, gameObject, knockback);
+        }
+        else
+        {
+            target.TakeDamage(Damage, knockback);
+        }
     }
 }
