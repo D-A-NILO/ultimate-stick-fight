@@ -9,6 +9,10 @@ namespace Wreckyard.Core
         [SerializeField, Min(0f)] private float initialRepeatDelay = 0.35f;
         [SerializeField, Min(0f)] private float repeatRate = 12f;
 
+        [Header("Pick pointer")]
+        [SerializeField, Min(0f)] private float pointerSpeed = 15f;
+        [SerializeField, Min(0.1f)] private float pointerSize = 0.6f;
+
         [Header("Placement")]
         [SerializeField, Min(0)] private int ownerIndex;
         [SerializeField, Min(0)] private int startingSlot;
@@ -34,6 +38,12 @@ namespace Wreckyard.Core
         public float InitialRepeatDelay => initialRepeatDelay;
 
         public float RepeatRate => repeatRate;
+
+        // How fast the pick pointer moves, in cells per second.
+        public float PointerSpeed => pointerSpeed;
+
+        // Width of the pick pointer, in cells.
+        public float PointerSize => pointerSize;
 
         public int OwnerIndex => Mathf.Max(0, ownerIndex);
 
