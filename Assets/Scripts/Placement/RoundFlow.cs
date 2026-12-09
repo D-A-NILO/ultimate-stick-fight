@@ -9,6 +9,8 @@ namespace Wreckyard.Gameplay
     {
         [SerializeField] private ItemPile pile;
 
+        [SerializeField] private GameObject startButton;
+
         private bool isPlacing;
 
         private void OnEnable()
@@ -25,6 +27,7 @@ namespace Wreckyard.Gameplay
         [ContextMenu("Start Round")]
         public void StartRound()
         {
+            startButton.SetActive(false);
             isPlacing = false;
 
             foreach (PlayerInput player in PlayerInput.all)
@@ -43,6 +46,7 @@ namespace Wreckyard.Gameplay
 
         private IEnumerator StartPlacing()
         {
+            startButton.SetActive(true);
             // Wait one frame so the button press that made the last pick can't also place.
             yield return null;
 

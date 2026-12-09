@@ -40,16 +40,13 @@ namespace Wreckyard.Core
 
         public int ItemCount => items.Count;
 
-        // All placed items, in no particular order. Do not place or remove while enumerating.
         public IReadOnlyCollection<PlacedItem> Items => items.Values;
 
-        // Switches to a new grid. Placed items, permanent cells and spawn points that no longer fit are
-        // removed with RemovalReason.Resized.
         public void ApplyModel(GridModel model)
         {
             Model = model;
 
-            // Copy each collection first, because removing from it while looping over it is not allowed.
+
             foreach (PlacedItem item in new List<PlacedItem>(items.Values))
             {
                 if (!AllInBounds(item.Cells))
@@ -77,8 +74,6 @@ namespace Wreckyard.Core
             }
         }
 
-        // Marks a cell as a permanent platform or trap. Returns false if the cell is out of bounds, holds a
-        // placed item or a spawn point, or is already permanent. Spawn zones are allowed.
         public bool MarkPermanent(Vector2Int cell)
         {
             if (!Model.IsInBounds(cell) || itemIdByCell.ContainsKey(cell) || spawnPoints.Contains(cell))
@@ -105,9 +100,6 @@ namespace Wreckyard.Core
             return permanentCells.Contains(cell);
         }
 
-        // Adds a spawn point. Returns false if the cell is out of bounds, permanent, holds a placed item, or
-        // is already a spawn point. Another spawn's zone is allowed, and items already inside the new zone
-        // are kept.
         public bool AddSpawnPoint(Vector2Int cell)
         {
             if (!Model.IsInBounds(cell) || permanentCells.Contains(cell) || itemIdByCell.ContainsKey(cell))
@@ -129,7 +121,6 @@ namespace Wreckyard.Core
             return true;
         }
 
-        // True if the in-bounds cell is within SpawnZoneRadius cells of any spawn point on both axes.
         public bool IsInSpawnZone(Vector2Int cell)
         {
             if (!Model.IsInBounds(cell))
@@ -148,7 +139,6 @@ namespace Wreckyard.Core
             return false;
         }
 
-        // Checks whether the footprint fits with its anchor on the given cell. Returns the first problem found.
         public PlacementResult CheckPlacement(Footprint footprint, Vector2Int anchor, int rotation)
         {
             footprint.GetCells(anchor, rotation, cellBuffer);
@@ -163,7 +153,6 @@ namespace Wreckyard.Core
             return PlacementResult.Ok;
         }
 
-        // Places the footprint if CheckPlacement returns Ok. The new item is announced with ItemPlaced.
         public PlacementResult TryPlace(Footprint footprint, Vector2Int anchor, int rotation, int ownerIndex, string definitionId)
         {
             PlacementResult result = CheckPlacement(footprint, anchor, rotation);
@@ -194,9 +183,6 @@ namespace Wreckyard.Core
             return items.TryGetValue(itemId, out item);
         }
 
-        // Removes every placed item with any cell inside the bomb area and returns their ids. The area is size cells starting at centerCell - (size - 1) / 2, so even sizes extend one
-        // extra cell toward +x/+y. Permanent cells and spawn points are never affected. Does nothing if
-        // centerCell is out of bounds.
         public IReadOnlyList<int> Bomb(Vector2Int centerCell, Vector2Int size)
         {
             var removedIds = new List<int>();
@@ -228,7 +214,6 @@ namespace Wreckyard.Core
             return removedIds;
         }
 
-        // Removes every placed item. Permanent cells and spawn points stay.
         public void ClearPlaced()
         {
             foreach (int itemId in new List<int>(items.Keys))
