@@ -11,6 +11,8 @@ namespace Wreckyard.Gameplay
         [SerializeField] private ItemCatalog catalog;
         [SerializeField] private Transform[] spawnPoints;
 
+        [SerializeField] private GameObject itemBox;
+
         // One item lying in the pile.
         private class Slot
         {
@@ -21,9 +23,6 @@ namespace Wreckyard.Gameplay
         private List<Slot> slots = new List<Slot>();
         private Dictionary<int, ItemDefinition> claims = new Dictionary<int, ItemDefinition>();
 
-        // Raised when a player takes an item. The next step listens to this.
-        public event System.Action<int, ItemDefinition> ItemClaimed;
-
         // Raised when every player has taken an item.
         public event System.Action AllPicked;
 
@@ -33,6 +32,7 @@ namespace Wreckyard.Gameplay
         {
             RemoveItems();
             claims.Clear();
+            itemBox.SetActive(true);
 
             foreach (Transform spawnPoint in spawnPoints)
             {
@@ -72,7 +72,6 @@ namespace Wreckyard.Gameplay
             claims.Add(playerIndex, picked.Definition);
             slots.Remove(picked);
             Destroy(picked.Visual);
-            ItemClaimed?.Invoke(playerIndex, picked.Definition);
 
             if (claims.Count >= PlayerInput.all.Count)
             {
@@ -82,13 +81,19 @@ namespace Wreckyard.Gameplay
             }
         }
 
+        public ItemDefinition GetClaim(int playerIndex)
+        {
+            claims.TryGetValue(playerIndex, out ItemDefinition definition);
+            return definition;
+        }
+
         private void RemoveItems()
         {
             foreach (Slot slot in slots)
             {
                 Destroy(slot.Visual);
             }
-
+            itemBox.SetActive(false);
             slots.Clear();
         }
     }

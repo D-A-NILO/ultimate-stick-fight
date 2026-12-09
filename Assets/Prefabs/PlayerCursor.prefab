@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 493291983488463420}
   - component: {fileID: -8767812463857161261}
   - component: {fileID: -1715378041320680799}
+  - component: {fileID: -6902781552138690117}
   m_Layer: 0
   m_Name: PlayerCursor
   m_TagString: Untagged
@@ -62,8 +63,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_ActionEvents: []
-  m_NeverAutoSwitchControlSchemes: 0
-  m_DefaultControlScheme: Gamepad
+  m_NeverAutoSwitchControlSchemes: 1
+  m_DefaultControlScheme: 
   m_DefaultActionMap: Cursor
   m_SplitScreenIndex: -1
   m_Camera: {fileID: 0}
@@ -79,11 +80,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c173720364da7c340926741d2cb60ddc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Wreckyard.Gameplay.BuildCursor
-  grid: {fileID: 0}
-  occupancyBehaviour: {fileID: 0}
-  catalog: {fileID: 11400000, guid: 98d5a9c36447f5b4a8f01b6fa78bcf4f, type: 2}
   config: {fileID: 11400000, guid: 54086ca161e9dcf43a971b078e3b2f97, type: 2}
-  intentSource: {fileID: 0}
+  Config: {fileID: 11400000, guid: 54086ca161e9dcf43a971b078e3b2f97, type: 2}
+  HeldItem: {fileID: 0}
 --- !u!114 &320211694534691718
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -184,3 +183,15 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &-6902781552138690117
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5427516587556080362}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ebea955503660ac48981f2075be64d08, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Wreckyard.Gameplay.GhostPreview

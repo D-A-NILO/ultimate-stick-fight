@@ -13,9 +13,6 @@ namespace Wreckyard.Core
         /// <summary>Item id meaning "no item".</summary>
         public const int NoItem = 0;
 
-        /// <summary>Owner index meaning "no owner".</summary>
-        public const int NoOwner = -1;
-
         private readonly HashSet<Vector2Int> permanentCells = new HashSet<Vector2Int>();
         private readonly HashSet<Vector2Int> spawnPoints = new HashSet<Vector2Int>();
         private readonly Dictionary<int, PlacedItem> items = new Dictionary<int, PlacedItem>();
@@ -204,25 +201,6 @@ namespace Wreckyard.Core
             }
 
             return false;
-        }
-
-        /// <summary>State of one cell. Cells outside the grid report Empty.</summary>
-        public CellInfo GetCell(Vector2Int cell)
-        {
-            bool inSpawnZone = IsInSpawnZone(cell);
-
-            if (itemIdByCell.TryGetValue(cell, out int itemId))
-            {
-                return new CellInfo(CellState.Placed, itemId, items[itemId].OwnerIndex, inSpawnZone);
-            }
-
-            if (permanentCells.Contains(cell))
-            {
-                return new CellInfo(CellState.Permanent, NoItem, NoOwner, inSpawnZone);
-            }
-
-            CellState state = inSpawnZone ? CellState.SpawnZone : CellState.Empty;
-            return new CellInfo(state, NoItem, NoOwner, inSpawnZone);
         }
 
         /// <summary>

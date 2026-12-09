@@ -6,12 +6,14 @@ namespace Wreckyard.Gameplay
 {
     public class PickPointer : MonoBehaviour
     {
+
         [SerializeField] private CursorSettings settings;
 
         private PlayerInput playerInput;
         private SpriteRenderer pointerSprite;
         private GridBehaviour grid;
         private ItemPile pile;
+        private Camera mainCamera;
         private Vector3 pointerPosition;
 
         private void Awake()
@@ -35,6 +37,7 @@ namespace Wreckyard.Gameplay
             // A cursor spawned from a prefab cannot hold scene references, so it looks them up.
             grid = FindFirstObjectByType<GridBehaviour>();
             pile = FindFirstObjectByType<ItemPile>();
+            mainCamera = Camera.main;
 
             // Every pointer starts in the middle of the screen.
             GridModel model = grid.Model;
@@ -51,9 +54,19 @@ namespace Wreckyard.Gameplay
         {
             GridModel model = grid.Model;
 
-            // Move freely with the stick or the d-pad.
-            Vector2 move = playerInput.actions["Move"].ReadValue<Vector2>();
-            pointerPosition += (Vector3)(move * settings.PointerSpeed * model.CellSize * Time.deltaTime);
+            if (playerInput.currentControlScheme == "KeyboardMouse")
+            {
+                // Mouse: the pointer sits exactly under the mouse.
+                Vector2 screenPoint = playerInput.actions["Point"].ReadValue<Vector2>();
+                Vector3 world = mainCamera.ScreenToWorldPoint(screenPoint);
+                pointerPosition = new Vector3(world.x, world.y, model.Origin.z);
+            }
+            else
+            {
+                // Controller: move freely with the stick or the d-pad.
+                Vector2 move = playerInput.actions["Move"].ReadValue<Vector2>();
+                pointerPosition += (Vector3)(move * settings.PointerSpeed * model.CellSize * Time.deltaTime);
+            }
 
             // Stay inside the grid area.
             pointerPosition.x = Mathf.Clamp(pointerPosition.x, model.Origin.x, model.Origin.x + model.WorldSize.x);
@@ -61,6 +74,7 @@ namespace Wreckyard.Gameplay
 
             SpriteSizing.SetWorldSize(transform, settings.CellSprite, pointerPosition, Vector2.one * settings.PointerSize * model.CellSize);
 
+            // "Pick" is A / Cross on a controller and the left mouse button on keyboard and mouse.
             if (playerInput.actions["Pick"].WasPressedThisFrame())
             {
                 pile.TryPick(playerInput.playerIndex, pointerPosition);

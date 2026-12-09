@@ -13,6 +13,7 @@ namespace Wreckyard.Gameplay
         [SerializeField] private GridBehaviour grid;
         [SerializeField] private GridOccupancyBehaviour occupancyBehaviour;
         [SerializeField] private ItemCatalog catalog;
+        [SerializeField] private CursorSettings cursorSettings;
 
         private readonly Dictionary<int, Visual> visuals = new Dictionary<int, Visual>();
         private readonly List<PlacedItem> itemBuffer = new List<PlacedItem>();
@@ -26,7 +27,6 @@ namespace Wreckyard.Gameplay
         {
             if (!Application.isPlaying || !isActiveAndEnabled)
             {
-                Debug.LogWarning($"{nameof(ItemSpawner)} on '{name}': placed item visuals exist only in Play mode while enabled.", this);
                 return;
             }
 
@@ -51,11 +51,6 @@ namespace Wreckyard.Gameplay
 
         private void OnEnable()
         {
-            if (grid == null || occupancyBehaviour == null)
-            {
-                Debug.LogWarning($"{nameof(ItemSpawner)} on '{name}' needs a {nameof(GridBehaviour)} and a {nameof(GridOccupancyBehaviour)}.", this);
-            }
-
             SubscribeToGrid(grid);
             EnsureSubscribedToOccupancy();
         }
@@ -139,19 +134,16 @@ namespace Wreckyard.Gameplay
 
             if (catalog == null)
             {
-                Debug.LogWarning($"{nameof(ItemSpawner)} on '{name}' has no {nameof(ItemCatalog)}; item {item.Id} gets no visual.", this);
                 return;
             }
 
             if (!catalog.TryGet(item.DefinitionId, out ItemDefinition definition))
             {
-                Debug.LogWarning($"{nameof(ItemSpawner)} on '{name}': no definition with id '{item.DefinitionId}' in catalog '{catalog.name}'; item {item.Id} gets no visual.", this);
                 return;
             }
 
             if (definition.Prefab == null)
             {
-                Debug.LogWarning($"{nameof(ItemSpawner)} on '{name}': definition '{definition.name}' has no prefab; item {item.Id} gets no visual.", this);
                 return;
             }
 
@@ -165,6 +157,14 @@ namespace Wreckyard.Gameplay
             string label = string.IsNullOrEmpty(definition.DisplayName) ? definition.Id : definition.DisplayName;
             instance.name = $"{label} #{item.Id}";
             ApplyTransform(instance.transform, item, model);
+            Color ownerColor = cursorSettings.GetPlayerColor(item.OwnerIndex);
+            ownerColor.a = 1f;
+
+                foreach (SpriteRenderer sprite in instance.GetComponentsInChildren<SpriteRenderer>())
+                {
+                    sprite.color = ownerColor;
+                }
+
             visuals.Add(item.Id, new Visual(item, instance.transform));
         }
 

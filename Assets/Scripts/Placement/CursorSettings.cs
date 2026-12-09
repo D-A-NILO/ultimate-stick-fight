@@ -13,10 +13,6 @@ namespace Wreckyard.Core
         [SerializeField, Min(0f)] private float pointerSpeed = 15f;
         [SerializeField, Min(0.1f)] private float pointerSize = 0.6f;
 
-        [Header("Placement")]
-        [SerializeField, Min(0)] private int ownerIndex;
-        [SerializeField, Min(0)] private int startingSlot;
-
         [Header("Visuals")]
         [SerializeField] private Sprite cellSprite;
         [SerializeField] private Color cursorColor = new Color(1f, 0.9f, 0.2f, 0.55f);
@@ -44,10 +40,6 @@ namespace Wreckyard.Core
 
         // Width of the pick pointer, in cells.
         public float PointerSize => pointerSize;
-
-        public int OwnerIndex => Mathf.Max(0, ownerIndex);
-
-        public int StartingSlot => Mathf.Max(0, startingSlot);
 
         public Sprite CellSprite => cellSprite;
 

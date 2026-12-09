@@ -1,306 +1,103 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using Wreckyard.Core;
 
 namespace Wreckyard.Gameplay
 {
+    // Lets one player move, rotate and place the item they picked.
     public class BuildCursor : MonoBehaviour
     {
-        [SerializeField] private GridBehaviour grid;
-        [SerializeField] private GridOccupancyBehaviour occupancyBehaviour;
-        [SerializeField] private ItemCatalog catalog;
         [SerializeField] private CursorSettings config;
-        [SerializeField] private MonoBehaviour intentSource;
 
-        private GridBehaviour subscribedGrid;
-        private ICursorControls source;
-        private MonoBehaviour sourceBehaviour;
-        private bool hasStarted;
-        private bool warnedMissingSource;
+        private GridBehaviour grid;
+        private GridOccupancyBehaviour occupancyBehaviour;
+        private ICursorControls controls;
+        private int playerIndex;
+
+        private ItemDefinition heldItem;
+        private Footprint footprint;
+        private int turns;
 
         public event Action PlacementFailed;
 
-        public bool IsReady => hasStarted && Model != null && Occupancy != null;
-
         public Vector2Int Cell { get; private set; }
-
-        public int Rotation { get; private set; }
-
-        public int SelectedSlot { get; private set; } = CursorCommand.NoSlot;
-
-        public ItemCatalog Catalog => catalog;
 
         public CursorSettings Config => config;
 
-        public GridModel Model => grid != null ? grid.Model : null;
+        public GridModel Model => grid.Model;
 
-        private GridOccupancy Occupancy => occupancyBehaviour != null ? occupancyBehaviour.Occupancy : null;
+        public ItemDefinition HeldItem => heldItem;
 
-        public void Apply(CursorCommand intent)
-        {
-            if (!EnsureStarted())
-            {
-                return;
-            }
+        // True while the player still has an item to place.
+        public bool IsReady => heldItem != null;
 
-            if (intent.MoveStep != Vector2Int.zero)
-            {
-                Cell = ClampToGrid(Cell + intent.MoveStep, Model);
-            }
+        // The rotation after the item's own "can rotate" rule.
+        public int Rotation => heldItem.GetAllowedRotation(turns);
 
-            if (intent.RotateDirection != 0)
-            {
-                Rotation = Footprint.NormalizeRotation(Rotation + intent.RotateDirection);
-            }
-
-            if (intent.ClearRequested)
-            {
-                Clear();
-            }
-
-            if (intent.BombRequested)
-            {
-                Bomb();
-            }
-
-            if (intent.HasPlaceSlot)
-            {
-                Place(intent.PlaceSlot);
-            }
-        }
-
-        public bool TryGetSelectedDefinition(out ItemDefinition definition)
-        {
-            return TryGetDefinition(SelectedSlot, out definition, out _);
-        }
-
-        public bool TryGetPreview(List<Vector2Int> cells, out PlacementResult result)
-        {
-            if (cells == null)
-            {
-                throw new ArgumentNullException(nameof(cells));
-            }
-
-            cells.Clear();
-            result = PlacementResult.Ok;
-
-            if (!IsReady
-                || !TryGetDefinition(SelectedSlot, out ItemDefinition definition, out _)
-                || !definition.TryCreateFootprint(out Footprint footprint))
-            {
-                return false;
-            }
-
-            int rotation = definition.GetAllowedRotation(Rotation);
-            footprint.GetCells(Cell, rotation, cells);
-            result = Occupancy.CheckPlacement(footprint, Cell, rotation);
-            return true;
-        }
+        public bool CanPlace => occupancyBehaviour.Occupancy.CheckPlacement(footprint, Cell, Rotation) == PlacementResult.Ok;
 
         private void OnEnable()
         {
-            if (grid == null)
+            grid = FindFirstObjectByType<GridBehaviour>();
+            occupancyBehaviour = FindFirstObjectByType<GridOccupancyBehaviour>();
+            ItemPile pile = FindFirstObjectByType<ItemPile>();
+
+            controls = GetComponent<ICursorControls>();
+            playerIndex = GetComponent<PlayerInput>().playerIndex;
+
+            heldItem = pile.GetClaim(playerIndex);
+            if (heldItem != null)
             {
-                grid = FindFirstObjectByType<GridBehaviour>();
+                heldItem.TryCreateFootprint(out footprint);
             }
 
-            if (occupancyBehaviour == null)
-            {
-                occupancyBehaviour = FindFirstObjectByType<GridOccupancyBehaviour>();
-            }
-
-            SubscribeToGrid(grid);
-            ResolveSource();
-            EnsureStarted();
-        }
-
-        private void OnDisable()
-        {
-            SubscribeToGrid(null);
-        }
-
-        private void OnValidate()
-        {
-
-            if (!Application.isPlaying || !isActiveAndEnabled)
-            {
-                return;
-            }
-
-            if (grid != subscribedGrid)
-            {
-                SubscribeToGrid(grid);
-            }
-
-            ResolveSource();
+            turns = 0;
+            Cell = new Vector2Int(Model.Columns / 2, Model.Rows / 2);
         }
 
         private void Update()
         {
-            if (!EnsureStarted())
+            // A player who joined after the pick phase has nothing to place.
+            if (heldItem == null)
             {
                 return;
             }
 
-            if (sourceBehaviour == null)
+            CursorCommand command = controls.GetCommand();
+
+            if (command.HasPointer)
             {
-                ResolveSource();
-                if (sourceBehaviour == null)
-                {
-                    return;
-                }
+                Cell = Model.WorldToCell(command.PointerWorld);
             }
 
-            if (sourceBehaviour.isActiveAndEnabled)
+            Cell += command.MoveStep;
+            Cell = new Vector2Int(
+                Mathf.Clamp(Cell.x, 0, Model.Columns - 1),
+                Mathf.Clamp(Cell.y, 0, Model.Rows - 1));
+
+            turns += command.RotateDirection;
+
+            if (command.PlaceRequested)
             {
-                Apply(source.GetCommand());
+                Place();
             }
         }
 
-        private void HandleGridResized(GridModel model)
+        private void Place()
         {
-            if (hasStarted)
-            {
-                Cell = ClampToGrid(Cell, model);
-            }
-            else
-            {
-                EnsureStarted();
-            }
-        }
+            GridOccupancy occupancy = occupancyBehaviour.Occupancy;
 
-        private bool EnsureStarted()
-        {
-            GridModel model = Model;
-            if (model == null)
-            {
-                return false;
-            }
-
-            if (!hasStarted)
-            {
-                hasStarted = true;
-                Cell = new Vector2Int(model.Columns / 2, model.Rows / 2);
-                SelectedSlot = config != null ? config.StartingSlot : CursorCommand.NoSlot;
-            }
-
-            return true;
-        }
-
-        private void Place(int slot)
-        {
-            if (!TryGetDefinition(slot, out ItemDefinition definition, out string problem))
-            {
-                Fail($"Slot {slot + 1}: {problem}");
-                return;
-            }
-
-            SelectedSlot = slot;
-
-            GridOccupancy occupancy = Occupancy;
-            if (occupancy == null || config == null)
-            {
-                Fail($"Place {definition.name}: needs an occupancy and a {nameof(CursorSettings)}.");
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(definition.Id))
-            {
-                Fail($"Place {definition.name}: the definition has an empty id.");
-                return;
-            }
-
-            if (!definition.TryCreateFootprint(out Footprint footprint))
-            {
-                Fail($"Place {definition.name}: the definition has a footprint with no cells.");
-                return;
-            }
-
-            int rotation = definition.GetAllowedRotation(Rotation);
-            PlacementResult result = occupancy.TryPlace(footprint, Cell, rotation, config.OwnerIndex, definition.Id, out _);
+            PlacementResult result = occupancy.TryPlace(footprint, Cell, Rotation, playerIndex, heldItem.Id, out _);
             if (result != PlacementResult.Ok)
             {
-                Fail($"Place {definition.Id} at {Cell}, rotation {rotation}: {result}");
-            }
-        }
-
-        private void Bomb()
-        {
-            GridOccupancy occupancy = Occupancy;
-            PlacementConfig placementConfig = occupancyBehaviour != null ? occupancyBehaviour.Config : null;
-
-            occupancy.Bomb(Cell, placementConfig.BombSize);
-        }
-
-        private void Clear()
-        {
-            GridOccupancy occupancy = Occupancy;
-
-            occupancy.ClearPlaced();
-        }
-
-        private void Fail(string reason)
-        {
-            Debug.Log($"[{nameof(BuildCursor)}] {reason}", this);
-            PlacementFailed?.Invoke();
-        }
-
-        private bool TryGetDefinition(int slot, out ItemDefinition definition, out string problem)
-        {
-            definition = null;
-            if (catalog == null)
-            {
-                problem = "no catalog assigned.";
-                return false;
+                PlacementFailed?.Invoke();
+                return;
             }
 
-            if (slot < 0 || slot >= catalog.Count)
-            {
-                problem = $"outside the catalog (it has {catalog.Count} entries).";
-                return false;
-            }
-
-            definition = catalog.Items[slot];
-            if (definition == null)
-            {
-                problem = "the catalog slot is empty.";
-                return false;
-            }
-
-            problem = null;
-            return true;
-        }
-
-        private static Vector2Int ClampToGrid(Vector2Int cell, GridModel model)
-        {
-            return new Vector2Int(
-                Mathf.Clamp(cell.x, 0, model.Columns - 1),
-                Mathf.Clamp(cell.y, 0, model.Rows - 1));
-        }
-
-        private void ResolveSource()
-        {
-            sourceBehaviour = intentSource != null && intentSource is ICursorControls
-                ? intentSource
-                : GetComponent<ICursorControls>() as MonoBehaviour;
-            source = sourceBehaviour as ICursorControls;
-
-        }
-
-        private void SubscribeToGrid(GridBehaviour target)
-        {
-            if (subscribedGrid is not null)
-            {
-                subscribedGrid.Resized -= HandleGridResized;
-            }
-
-            subscribedGrid = target;
-
-            if (subscribedGrid is not null)
-            {
-                subscribedGrid.Resized += HandleGridResized;
-            }
+            // Placed. This player is done until the next round.
+            heldItem = null;
+            enabled = false;
         }
     }
 }
