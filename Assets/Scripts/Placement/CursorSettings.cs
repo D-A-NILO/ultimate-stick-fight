@@ -43,8 +43,6 @@ namespace Wreckyard.Core
 
         public Sprite CellSprite => cellSprite;
 
-        public Color CursorColor => cursorColor;
-
         public Color FailFlashColor => failFlashColor;
 
         public float FailFlashDuration => failFlashDuration;

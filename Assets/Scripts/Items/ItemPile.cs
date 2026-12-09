@@ -7,7 +7,6 @@ namespace Wreckyard.Gameplay
 {
     public class ItemPile : MonoBehaviour
     {
-        [SerializeField] private GridBehaviour grid;
         [SerializeField] private ItemCatalog catalog;
         [SerializeField] private Transform[] spawnPoints;
 
@@ -40,7 +39,6 @@ namespace Wreckyard.Gameplay
                 ItemDefinition definition = catalog.Items[Random.Range(0, catalog.Count)];
 
                 GameObject visual = Instantiate(definition.Prefab, spawnPoint.position, spawnPoint.rotation, spawnPoint);
-                visual.transform.localScale = Vector3.one * grid.Model.CellSize;
 
                 slots.Add(new Slot { Definition = definition, Visual = visual });
             }

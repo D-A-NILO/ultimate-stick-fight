@@ -10,41 +10,31 @@ namespace Wreckyard.Core
         [SerializeField, Min(0f)] private float margin = 1f;
 
         private Camera targetCamera;
-        private GridBehaviour subscribedGrid;
-        private float lastAspect;
 
-        private Camera TargetCamera
+        private void OnEnable()
         {
-            get
-            {
-                if (targetCamera == null)
-                {
-                    targetCamera = GetComponent<Camera>();
-                }
+            targetCamera = GetComponent<Camera>();
+        }
 
-                return targetCamera;
+        private void OnValidate()
+        {
+            if (!GetComponent<Camera>().orthographic)
+            {
+                Debug.LogWarning($"{nameof(GridCameraFit)} on '{name}' needs an orthographic camera.", this);
             }
+        }
+
+        // Runs every frame (and in Edit mode whenever the scene changes), so the camera follows any change to
+        // the grid's size or position and to the window's aspect ratio. Fit only writes when a value differs.
+        private void LateUpdate()
+        {
+            Fit();
         }
 
         public void Fit()
         {
-            if (grid == null || grid.Model == null)
+            if (grid == null || grid.Model == null || !targetCamera.orthographic || targetCamera.aspect <= 0f)
             {
-                return;
-            }
-
-            Camera cam = TargetCamera;
-            float aspect = cam.aspect;
-            if (aspect <= 0f)
-            {
-                return;
-            }
-
-            lastAspect = aspect;
-
-            if (!cam.orthographic)
-            {
-                Debug.LogWarning($"{nameof(GridCameraFit)} on '{name}' needs an orthographic camera.", this);
                 return;
             }
 
@@ -60,64 +50,10 @@ namespace Wreckyard.Core
 
             float halfHeight = gridSize.y * 0.5f + margin;
             float halfWidth = gridSize.x * 0.5f + margin;
-            float orthographicSize = Mathf.Max(halfHeight, halfWidth / aspect);
-            if (!Mathf.Approximately(cam.orthographicSize, orthographicSize))
+            float orthographicSize = Mathf.Max(halfHeight, halfWidth / targetCamera.aspect);
+            if (!Mathf.Approximately(targetCamera.orthographicSize, orthographicSize))
             {
-                cam.orthographicSize = orthographicSize;
-            }
-        }
-
-        private void OnEnable()
-        {
-            SubscribeTo(grid);
-            Fit();
-        }
-
-        private void OnDisable()
-        {
-            SubscribeTo(null);
-        }
-
-        private void OnValidate()
-        {
-            if (!isActiveAndEnabled)
-            {
-                return;
-            }
-
-            if (grid != subscribedGrid)
-            {
-                SubscribeTo(grid);
-            }
-
-            Fit();
-        }
-
-        private void LateUpdate()
-        {
-            if (!Mathf.Approximately(TargetCamera.aspect, lastAspect))
-            {
-                Fit();
-            }
-        }
-
-        private void HandleGridResized(GridModel model)
-        {
-            Fit();
-        }
-
-        private void SubscribeTo(GridBehaviour target)
-        {
-            if (subscribedGrid is not null)
-            {
-                subscribedGrid.Resized -= HandleGridResized;
-            }
-
-            subscribedGrid = target;
-
-            if (subscribedGrid is not null)
-            {
-                subscribedGrid.Resized += HandleGridResized;
+                targetCamera.orthographicSize = orthographicSize;
             }
         }
     }

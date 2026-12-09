@@ -36,7 +36,6 @@ namespace Wreckyard.Gameplay
 
             GridModel model = cursor.Model;
             ghost.transform.SetPositionAndRotation(model.CellToWorldCenter(cursor.Cell), Quaternion.Euler(0f, 0f, 90f * cursor.Rotation));
-            ghost.transform.localScale = Vector3.one * model.CellSize;
 
             Color tint = cursor.CanPlace ? cursor.Config.GhostValidColor : cursor.Config.GhostInvalidColor;
             foreach (SpriteRenderer sprite in ghostSprites)
@@ -68,6 +67,10 @@ namespace Wreckyard.Gameplay
             {
                 Destroy(ghost);
             }
+
+            // Destroy only happens at the end of the frame, so forget the old ghost now.
+            ghost = null;
+            ghostSprites = null;
         }
     }
 }

@@ -3,17 +3,13 @@ using UnityEngine;
 
 namespace Wreckyard.Core
 {
+    // Runs before other scripts each frame, so everything reading the grid this frame sees the same model.
+    [DefaultExecutionOrder(-100)]
     [ExecuteAlways]
     [DisallowMultipleComponent]
     public class GridBehaviour : MonoBehaviour
     {
         [SerializeField] private GridConfig config;
-
-        private GridConfig subscribedConfig;
-        private bool hasResizeOverride;
-        private int overrideColumns;
-        private int overrideRows;
-        private Vector3 lastOrigin;
 
         public event Action<GridModel> Resized;
 
@@ -21,75 +17,36 @@ namespace Wreckyard.Core
 
         public GridModel Model { get; private set; }
 
-        public void Resize(int columns, int rows)
-        {
-            hasResizeOverride = true;
-            overrideColumns = Mathf.Max(GridConfig.MinCellCount, columns);
-            overrideRows = Mathf.Max(GridConfig.MinCellCount, rows);
-            Rebuild();
-        }
-
-        public void ClearResizeOverride()
-        {
-            hasResizeOverride = false;
-            Rebuild();
-        }
-
         private void OnEnable()
         {
-            SubscribeTo(config);
             Rebuild();
         }
 
-        private void OnDisable()
-        {
-            SubscribeTo(null);
-        }
-
-        private void OnValidate()
-        {
-            if (!isActiveAndEnabled || config == subscribedConfig)
-            {
-                return;
-            }
-
-            SubscribeTo(config);
-            HandleConfigChanged();
-        }
-
+        // Checked every frame (and in Edit mode whenever the scene or the config changes), so moving the grid
+        // or editing its config in the Inspector rebuilds it.
         private void Update()
         {
-            if (config != null && transform.position != lastOrigin)
+            if (HasChanged())
             {
                 Rebuild();
             }
         }
 
-        private void HandleConfigChanged()
+        private bool HasChanged()
         {
-            hasResizeOverride = false;
-            Rebuild();
-        }
-
-        private void SubscribeTo(GridConfig target)
-        {
-            if (subscribedConfig is not null)
+            if (config == null)
             {
-                subscribedConfig.Changed -= HandleConfigChanged;
+                return Model != null;
             }
 
-            subscribedConfig = target;
-
-            if (subscribedConfig is not null)
-            {
-                subscribedConfig.Changed += HandleConfigChanged;
-            }
+            return Model == null
+                || Model.Columns != config.Columns
+                || Model.Rows != config.Rows
+                || Model.Origin != transform.position;
         }
 
         private void Rebuild()
         {
-            lastOrigin = transform.position;
-
             if (config == null)
             {
                 Model = null;
@@ -97,9 +54,7 @@ namespace Wreckyard.Core
                 return;
             }
 
-            int columns = hasResizeOverride ? overrideColumns : config.Columns;
-            int rows = hasResizeOverride ? overrideRows : config.Rows;
-            Model = new GridModel(columns, rows, config.CellSize, lastOrigin);
+            Model = new GridModel(config.Columns, config.Rows, transform.position);
             Resized?.Invoke(Model);
         }
     }

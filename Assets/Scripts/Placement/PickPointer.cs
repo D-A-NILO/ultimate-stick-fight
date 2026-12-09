@@ -65,14 +65,14 @@ namespace Wreckyard.Gameplay
             {
                 // Controller: move freely with the stick or the d-pad.
                 Vector2 move = playerInput.actions["Move"].ReadValue<Vector2>();
-                pointerPosition += (Vector3)(move * settings.PointerSpeed * model.CellSize * Time.deltaTime);
+                pointerPosition += (Vector3)(move * settings.PointerSpeed * Time.deltaTime);
             }
 
             // Stay inside the grid area.
             pointerPosition.x = Mathf.Clamp(pointerPosition.x, model.Origin.x, model.Origin.x + model.WorldSize.x);
             pointerPosition.y = Mathf.Clamp(pointerPosition.y, model.Origin.y, model.Origin.y + model.WorldSize.y);
 
-            SpriteSizing.SetWorldSize(transform, settings.CellSprite, pointerPosition, Vector2.one * settings.PointerSize * model.CellSize);
+            SpriteSizing.SetWorldSize(transform, settings.CellSprite, pointerPosition, Vector2.one * settings.PointerSize);
 
             // "Pick" is A / Cross on a controller and the left mouse button on keyboard and mouse.
             if (playerInput.actions["Pick"].WasPressedThisFrame())

@@ -4,200 +4,50 @@ using Wreckyard.Core;
 
 namespace Wreckyard.Gameplay
 {
+    // Creates the visual for every item placed on the grid and destroys it when the item is removed.
     [DisallowMultipleComponent]
     public class ItemSpawner : MonoBehaviour
     {
-        private const string ParentName = "Placed Items";
-        private const float DegreesPerRotationStep = 360f / Footprint.RotationSteps;
-
         [SerializeField] private GridBehaviour grid;
         [SerializeField] private GridOccupancyBehaviour occupancyBehaviour;
         [SerializeField] private ItemCatalog catalog;
         [SerializeField] private CursorSettings cursorSettings;
 
-        private readonly Dictionary<int, Visual> visuals = new Dictionary<int, Visual>();
-        private readonly List<PlacedItem> itemBuffer = new List<PlacedItem>();
-        private GridBehaviour subscribedGrid;
-        private GridOccupancy subscribedOccupancy;
-        private Transform parent;
-        private bool rebuildRequested;
-
-        [ContextMenu("Rebuild")]
-        public void Rebuild()
+        // One spawned visual and the placed item it shows.
+        private class Visual
         {
-            if (!Application.isPlaying || !isActiveAndEnabled)
-            {
-                return;
-            }
-
-            rebuildRequested = false;
-            DestroyAllVisuals();
-
-            if (subscribedOccupancy == null)
-            {
-                return;
-            }
-
-            itemBuffer.Clear();
-            itemBuffer.AddRange(subscribedOccupancy.Items);
-            itemBuffer.Sort((a, b) => a.Id.CompareTo(b.Id));
-            foreach (PlacedItem item in itemBuffer)
-            {
-                Spawn(item);
-            }
-
-            itemBuffer.Clear();
+            public PlacedItem Item;
+            public Transform Root;
         }
+
+        private readonly Dictionary<int, Visual> visuals = new Dictionary<int, Visual>();
+        private GridBehaviour subscribedGrid;
+        private GridOccupancy occupancy;
+        private Transform parent;
 
         private void OnEnable()
         {
-            SubscribeToGrid(grid);
-            EnsureSubscribedToOccupancy();
+            // Remember which grid we subscribed to, so OnDisable unsubscribes from that one even if the
+            // Grid field was changed in the Inspector meanwhile.
+            subscribedGrid = grid;
+            subscribedGrid.Resized += HandleGridResized;
         }
 
         private void OnDisable()
         {
-            SubscribeToGrid(null);
-            SubscribeToOccupancy(null);
-            DestroyAllVisuals();
-            rebuildRequested = false;
-
-            if (parent != null)
+            if (subscribedGrid != null)
             {
-                Destroy(parent.gameObject);
+                subscribedGrid.Resized -= HandleGridResized;
+                subscribedGrid = null;
             }
 
-            parent = null;
-        }
-
-        private void OnValidate()
-        {
-            if (!Application.isPlaying || !isActiveAndEnabled)
+            if (occupancy != null)
             {
-                return;
+                occupancy.ItemPlaced -= Spawn;
+                occupancy.ItemRemoved -= HandleItemRemoved;
+                occupancy = null;
             }
 
-            if (grid != subscribedGrid)
-            {
-                SubscribeToGrid(grid);
-            }
-
-            rebuildRequested = true;
-        }
-
-        private void Update()
-        {
-            EnsureSubscribedToOccupancy();
-
-            if (rebuildRequested)
-            {
-                Rebuild();
-            }
-        }
-
-        private void HandleItemPlaced(PlacedItem item)
-        {
-            Spawn(item);
-        }
-
-        private void HandleItemRemoved(PlacedItem item, RemovalReason reason)
-        {
-            if (!visuals.TryGetValue(item.Id, out Visual visual))
-            {
-                return;
-            }
-
-            visuals.Remove(item.Id);
-            if (visual.Root != null)
-            {
-                Destroy(visual.Root.gameObject);
-            }
-        }
-
-        private void HandleGridResized(GridModel model)
-        {
-            foreach (Visual visual in visuals.Values)
-            {
-                if (visual.Root != null)
-                {
-                    ApplyTransform(visual.Root, visual.Item, model);
-                }
-            }
-        }
-
-        private void Spawn(PlacedItem item)
-        {
-            if (item.DefinitionId == null || visuals.ContainsKey(item.Id))
-            {
-                return;
-            }
-
-            if (catalog == null)
-            {
-                return;
-            }
-
-            if (!catalog.TryGet(item.DefinitionId, out ItemDefinition definition))
-            {
-                return;
-            }
-
-            if (definition.Prefab == null)
-            {
-                return;
-            }
-
-            GridModel model = CurrentModel();
-            if (model == null)
-            {
-                return;
-            }
-
-            GameObject instance = Instantiate(definition.Prefab, GetOrCreateParent());
-            string label = string.IsNullOrEmpty(definition.DisplayName) ? definition.Id : definition.DisplayName;
-            instance.name = $"{label} #{item.Id}";
-            ApplyTransform(instance.transform, item, model);
-            Color ownerColor = cursorSettings.GetPlayerColor(item.OwnerIndex);
-            ownerColor.a = 1f;
-
-                foreach (SpriteRenderer sprite in instance.GetComponentsInChildren<SpriteRenderer>())
-                {
-                    sprite.color = ownerColor;
-                }
-
-            visuals.Add(item.Id, new Visual(item, instance.transform));
-        }
-
-        private static void ApplyTransform(Transform root, PlacedItem item, GridModel model)
-        {
-            root.SetPositionAndRotation(
-                model.CellToWorldCenter(item.Anchor),
-                Quaternion.Euler(0f, 0f, DegreesPerRotationStep * item.Rotation));
-            root.localScale = Vector3.one * model.CellSize;
-        }
-
-        private GridModel CurrentModel()
-        {
-            if (grid != null && grid.Model != null)
-            {
-                return grid.Model;
-            }
-
-            return subscribedOccupancy?.Model;
-        }
-
-        private Transform GetOrCreateParent()
-        {
-            if (parent == null)
-            {
-                parent = new GameObject(ParentName).transform;
-            }
-
-            return parent;
-        }
-
-        private void DestroyAllVisuals()
-        {
             foreach (Visual visual in visuals.Values)
             {
                 if (visual.Root != null)
@@ -207,63 +57,89 @@ namespace Wreckyard.Gameplay
             }
 
             visuals.Clear();
+
+            if (parent != null)
+            {
+                Destroy(parent.gameObject);
+            }
+
+            parent = null;
         }
 
-        private void EnsureSubscribedToOccupancy()
+        private void Update()
         {
-            GridOccupancy current = occupancyBehaviour != null ? occupancyBehaviour.Occupancy : null;
-            if (current == subscribedOccupancy)
+            // The occupancy is created on the grid's first frame, so start listening as soon as it exists.
+            if (occupancy == null && occupancyBehaviour.Occupancy != null)
+            {
+                occupancy = occupancyBehaviour.Occupancy;
+                occupancy.ItemPlaced += Spawn;
+                occupancy.ItemRemoved += HandleItemRemoved;
+
+                // Show anything that was placed before we started listening.
+                foreach (PlacedItem item in occupancy.Items)
+                {
+                    Spawn(item);
+                }
+            }
+        }
+
+        private void HandleItemRemoved(PlacedItem item, RemovalReason reason)
+        {
+            if (visuals.TryGetValue(item.Id, out Visual visual))
+            {
+                visuals.Remove(item.Id);
+                if (visual.Root != null)
+                {
+                    Destroy(visual.Root.gameObject);
+                }
+            }
+        }
+
+        // Keeps every visual on its cells when the grid moves.
+        private void HandleGridResized(GridModel model)
+        {
+            foreach (Visual visual in visuals.Values)
+            {
+                if (visual.Root != null)
+                {
+                    PlaceOnGrid(visual.Root, visual.Item, model);
+                }
+            }
+        }
+
+        private void Spawn(PlacedItem item)
+        {
+            if (visuals.ContainsKey(item.Id)
+                || !catalog.TryGet(item.DefinitionId, out ItemDefinition definition)
+                || definition.Prefab == null)
             {
                 return;
             }
 
-            SubscribeToOccupancy(current);
-            Rebuild();
+            if (parent == null)
+            {
+                parent = new GameObject("Placed Items").transform;
+            }
+
+            GameObject instance = Instantiate(definition.Prefab, parent);
+            string label = string.IsNullOrEmpty(definition.DisplayName) ? definition.Id : definition.DisplayName;
+            instance.name = $"{label} #{item.Id}";
+            // The occupancy's model is this frame's grid (see the execution order on GridOccupancyBehaviour).
+            PlaceOnGrid(instance.transform, item, occupancy.Model);
+
+            Color ownerColor = cursorSettings.GetPlayerColor(item.OwnerIndex);
+            ownerColor.a = 1f;
+            foreach (SpriteRenderer sprite in instance.GetComponentsInChildren<SpriteRenderer>())
+            {
+                sprite.color = ownerColor;
+            }
+
+            visuals.Add(item.Id, new Visual { Item = item, Root = instance.transform });
         }
 
-        private void SubscribeToGrid(GridBehaviour target)
+        private static void PlaceOnGrid(Transform root, PlacedItem item, GridModel model)
         {
-            if (subscribedGrid is not null)
-            {
-                subscribedGrid.Resized -= HandleGridResized;
-            }
-
-            subscribedGrid = target;
-
-            if (subscribedGrid is not null)
-            {
-                subscribedGrid.Resized += HandleGridResized;
-            }
-        }
-
-        private void SubscribeToOccupancy(GridOccupancy target)
-        {
-            if (subscribedOccupancy != null)
-            {
-                subscribedOccupancy.ItemPlaced -= HandleItemPlaced;
-                subscribedOccupancy.ItemRemoved -= HandleItemRemoved;
-            }
-
-            subscribedOccupancy = target;
-
-            if (subscribedOccupancy != null)
-            {
-                subscribedOccupancy.ItemPlaced += HandleItemPlaced;
-                subscribedOccupancy.ItemRemoved += HandleItemRemoved;
-            }
-        }
-
-        private readonly struct Visual
-        {
-            public Visual(PlacedItem item, Transform root)
-            {
-                Item = item;
-                Root = root;
-            }
-
-            public PlacedItem Item { get; }
-
-            public Transform Root { get; }
+            root.SetPositionAndRotation(model.CellToWorldCenter(item.Anchor), Quaternion.Euler(0f, 0f, 90f * item.Rotation));
         }
     }
 }

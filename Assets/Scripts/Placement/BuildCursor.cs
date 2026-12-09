@@ -9,10 +9,14 @@ namespace Wreckyard.Gameplay
     public class BuildCursor : MonoBehaviour
     {
         [SerializeField] private CursorSettings config;
+        [SerializeField] private float stickThreshold = 0.5f;
 
         private GridBehaviour grid;
         private GridOccupancyBehaviour occupancyBehaviour;
-        private ICursorControls controls;
+        private PlayerInput playerInput;
+        private Camera mainCamera;
+        private readonly KeyRepeat moveRepeat = new KeyRepeat();
+        private Vector2 lastMouseScreen;
         private int playerIndex;
 
         private ItemDefinition heldItem;
@@ -37,19 +41,24 @@ namespace Wreckyard.Gameplay
 
         public bool CanPlace => occupancyBehaviour.Occupancy.CheckPlacement(footprint, Cell, Rotation) == PlacementResult.Ok;
 
+        private void Awake()
+        {
+            playerInput = GetComponent<PlayerInput>();
+            mainCamera = Camera.main;
+        }
+
         private void OnEnable()
         {
             grid = FindFirstObjectByType<GridBehaviour>();
             occupancyBehaviour = FindFirstObjectByType<GridOccupancyBehaviour>();
             ItemPile pile = FindFirstObjectByType<ItemPile>();
 
-            controls = GetComponent<ICursorControls>();
-            playerIndex = GetComponent<PlayerInput>().playerIndex;
+            playerIndex = playerInput.playerIndex;
 
             heldItem = pile.GetClaim(playerIndex);
             if (heldItem != null)
             {
-                heldItem.TryCreateFootprint(out footprint);
+                footprint = heldItem.CreateFootprint();
             }
 
             turns = 0;
@@ -64,21 +73,34 @@ namespace Wreckyard.Gameplay
                 return;
             }
 
-            CursorCommand command = controls.GetCommand();
-
-            if (command.HasPointer)
+            // Mouse: when the mouse moves, the cursor jumps to the cell under it.
+            Vector2 mouse = playerInput.actions["Point"].ReadValue<Vector2>();
+            if (mouse != lastMouseScreen)
             {
-                Cell = Model.WorldToCell(command.PointerWorld);
+                lastMouseScreen = mouse;
+                Cell = Model.WorldToCell(mainCamera.ScreenToWorldPoint(mouse));
             }
 
-            Cell += command.MoveStep;
+            // Gamepad stick or d-pad: one cell per press, repeating while held.
+            Vector2 move = playerInput.actions["Move"].ReadValue<Vector2>();
+            int x = 0;
+            int y = 0;
+            if (move.x > stickThreshold) x = 1;
+            if (move.x < -stickThreshold) x = -1;
+            if (move.y > stickThreshold) y = 1;
+            if (move.y < -stickThreshold) y = -1;
+
+            Cell += moveRepeat.Tick(new Vector2Int(x, y), Time.unscaledDeltaTime, config.InitialRepeatDelay, config.RepeatRate);
             Cell = new Vector2Int(
                 Mathf.Clamp(Cell.x, 0, Model.Columns - 1),
                 Mathf.Clamp(Cell.y, 0, Model.Rows - 1));
 
-            turns += command.RotateDirection;
+            // One turn is 90 degrees; +1 is counter-clockwise, so turning right (clockwise) is -1.
+            if (playerInput.actions["RotateLeft"].WasPressedThisFrame()) turns += 1;
+            if (playerInput.actions["RotateRight"].WasPressedThisFrame()) turns -= 1;
 
-            if (command.PlaceRequested)
+            // Place uses the same button as picking.
+            if (playerInput.actions["Pick"].WasPressedThisFrame())
             {
                 Place();
             }
@@ -88,7 +110,7 @@ namespace Wreckyard.Gameplay
         {
             GridOccupancy occupancy = occupancyBehaviour.Occupancy;
 
-            PlacementResult result = occupancy.TryPlace(footprint, Cell, Rotation, playerIndex, heldItem.Id, out _);
+            PlacementResult result = occupancy.TryPlace(footprint, Cell, Rotation, playerIndex, heldItem.Id);
             if (result != PlacementResult.Ok)
             {
                 PlacementFailed?.Invoke();

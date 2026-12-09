@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -15,59 +14,25 @@ namespace Wreckyard.Core
 
         public bool TryGet(string id, out ItemDefinition definition)
         {
-            definition = null;
-            if (string.IsNullOrEmpty(id))
-            {
-                return false;
-            }
-
-            foreach (ItemDefinition candidate in items)
-            {
-                if (candidate != null && string.Equals(candidate.Id, id, StringComparison.Ordinal))
-                {
-                    definition = candidate;
-                    return true;
-                }
-            }
-
-            return false;
+            definition = items.Find(item => item != null && item.Id == id);
+            return definition != null;
         }
 
+        // Warns about an empty slot (the pile could pick it) and two items sharing an id (the spawner would
+        // always find the first one).
         private void OnValidate()
         {
-            var seenAssets = new HashSet<ItemDefinition>();
-            var firstSlotById = new Dictionary<string, int>(StringComparer.Ordinal);
-
-            for (int slot = 0; slot < items.Count; slot++)
+            var ids = new HashSet<string>();
+            foreach (ItemDefinition item in items)
             {
-                ItemDefinition definition = items[slot];
-                if (definition == null)
+                if (item == null)
                 {
-                    Debug.LogWarning($"{nameof(ItemCatalog)} '{name}': slot {slot} is empty.", this);
-                    continue;
+                    Debug.LogWarning($"{nameof(ItemCatalog)} '{name}' has an empty slot.", this);
                 }
-
-                if (!seenAssets.Add(definition))
+                else if (!ids.Add(item.Id))
                 {
-                    Debug.LogWarning($"{nameof(ItemCatalog)} '{name}': '{definition.name}' is listed more than once (slot {slot}).", this);
-                    continue;
+                    Debug.LogWarning($"{nameof(ItemCatalog)} '{name}': the id '{item.Id}' is used more than once.", this);
                 }
-
-                if (string.IsNullOrWhiteSpace(definition.Id))
-                {
-                    Debug.LogWarning($"{nameof(ItemCatalog)} '{name}': '{definition.name}' (slot {slot}) has an empty id.", this);
-                    continue;
-                }
-
-                if (firstSlotById.TryGetValue(definition.Id, out int firstSlot))
-                {
-                    Debug.LogWarning(
-                        $"{nameof(ItemCatalog)} '{name}': id '{definition.Id}' is used by '{items[firstSlot].name}' (slot {firstSlot})" +
-                        $" and '{definition.name}' (slot {slot}). Lookups return the first one.", this);
-                    continue;
-                }
-
-                firstSlotById.Add(definition.Id, slot);
             }
         }
     }

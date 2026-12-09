@@ -20,7 +20,7 @@ namespace Wreckyard.Core
 
             if (newlyPressed != Vector2Int.zero)
             {
-                timeUntilRepeat = Mathf.Max(0f, initialDelay);
+                timeUntilRepeat = initialDelay;
                 return newlyPressed;
             }
 
