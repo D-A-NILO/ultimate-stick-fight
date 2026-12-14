@@ -232,7 +232,7 @@ GameObject:
   - component: {fileID: 94234235}
   - component: {fileID: 94234234}
   - component: {fileID: 94234233}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Starter Floor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1078,7 +1078,7 @@ Camera:
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 9
+  orthographic size: 9.004255
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
