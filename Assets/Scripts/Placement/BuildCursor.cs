@@ -33,10 +33,8 @@ namespace Wreckyard.Gameplay
 
         public ItemDefinition HeldItem => heldItem;
 
-        // True while the player still has an item to place.
         public bool IsReady => heldItem != null;
 
-        // The rotation after the item's own "can rotate" rule.
         public int Rotation => heldItem.GetAllowedRotation(turns);
 
         public bool CanPlace => occupancyBehaviour.Occupancy.CheckPlacement(footprint, Cell, Rotation) == PlacementResult.Ok;
@@ -67,22 +65,22 @@ namespace Wreckyard.Gameplay
 
         private void Update()
         {
-            // A player who joined after the pick phase has nothing to place.
+            
             if (heldItem == null)
             {
                 return;
             }
 
-            // Mouse: when the mouse moves, the cursor jumps to the cell under it.
-            Vector2 mouse = playerInput.actions["Point"].ReadValue<Vector2>();
+            
+            Vector2 mouse = playerInput.actions["Cursor/Point"].ReadValue<Vector2>();
             if (mouse != lastMouseScreen)
             {
                 lastMouseScreen = mouse;
                 Cell = Model.WorldToCell(mainCamera.ScreenToWorldPoint(mouse));
             }
 
-            // Gamepad stick or d-pad: one cell per press, repeating while held.
-            Vector2 move = playerInput.actions["Move"].ReadValue<Vector2>();
+           
+            Vector2 move = playerInput.actions["Cursor/Move"].ReadValue<Vector2>();
             int x = 0;
             int y = 0;
             if (move.x > stickThreshold) x = 1;
@@ -95,12 +93,11 @@ namespace Wreckyard.Gameplay
                 Mathf.Clamp(Cell.x, 0, Model.Columns - 1),
                 Mathf.Clamp(Cell.y, 0, Model.Rows - 1));
 
-            // One turn is 90 degrees; +1 is counter-clockwise, so turning right (clockwise) is -1.
-            if (playerInput.actions["RotateLeft"].WasPressedThisFrame()) turns += 1;
-            if (playerInput.actions["RotateRight"].WasPressedThisFrame()) turns -= 1;
+            if (playerInput.actions["Cursor/RotateLeft"].WasPressedThisFrame()) turns += 1;
+            if (playerInput.actions["Cursor/RotateRight"].WasPressedThisFrame()) turns -= 1;
 
-            // Place uses the same button as picking.
-            if (playerInput.actions["Pick"].WasPressedThisFrame())
+            
+            if (playerInput.actions["Cursor/Pick"].WasPressedThisFrame())
             {
                 Place();
             }
@@ -117,7 +114,7 @@ namespace Wreckyard.Gameplay
                 return;
             }
 
-            // Placed. This player is done until the next round.
+            
             heldItem = null;
             enabled = false;
         }

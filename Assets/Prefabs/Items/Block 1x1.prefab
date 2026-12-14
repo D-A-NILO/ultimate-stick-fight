@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 6193140262030400889}
   - component: {fileID: 6838810662296239168}
   - component: {fileID: 1316206641645788115}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Body
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -147,7 +147,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 802952254090933021}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Block 1x1
   m_TagString: Untagged
   m_Icon: {fileID: 0}

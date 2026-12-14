@@ -68,6 +68,13 @@ public class PlayerMovement : MonoBehaviour
         originalGravity = rb.gravityScale;
     }
 
+    private void OnEnable()
+    {
+        isKnockedBack = false;
+        isDashing = false;
+        rb.gravityScale = originalGravity;
+    }
+
     public void Move(InputAction.CallbackContext context)
     {
         movement = context.ReadValue<Vector2>();

@@ -4,84 +4,63 @@ using UnityEngine.InputSystem;
 public class PlayerBlock : MonoBehaviour
 {
     [SerializeField] private Health playerHealth;
+    [SerializeField] private Transform attackPoint;
+    [SerializeField] private GameObject blockSprite;
 
     [Header("Defense Settings")]
     [SerializeField] private float parryDuration = 0.2f;
     [SerializeField] private float blockDamageMultiplier = 0.25f;
+    [SerializeField] private float parryStunDuration = 0.5f;
 
     private bool isBlocking;
-    private bool isParrying;
+    private float parryEndTime;
 
     public bool IsBlocking => isBlocking;
-    public bool IsParrying => isParrying;
 
-    private float parryTimer;
-
-    private void Update()
-    {
-        HandleDefense();
-
-        if (isParrying)
-        {
-            Debug.Log("PARRYING");
-        }
-        else if (isBlocking)
-        {
-            Debug.Log("BLOCKING");
-        }
-    }
+    private bool IsParrying => isBlocking && Time.time < parryEndTime;
 
     public void Block(InputAction.CallbackContext context)
     {
-        // Block button pressed
         if (context.started)
         {
             isBlocking = true;
-            isParrying = true;
-
-            parryTimer = parryDuration;
+            blockSprite.SetActive(true);
+            parryEndTime = Time.time + parryDuration;
         }
 
-        // Block button released
         if (context.canceled)
         {
             isBlocking = false;
-            isParrying = false;
+            blockSprite.SetActive(false);
         }
     }
 
-    private void HandleDefense()
+    public void TakeHit(float damage, GameObject attacker, Vector2 knockback)
     {
-        // Parry timer
-        if (isParrying)
+        if (isBlocking && IsFacing(attacker))
         {
-            parryTimer -= Time.deltaTime;
-
-            if (parryTimer <= 0f)
+            if (IsParrying)
             {
-                isParrying = false;
+                PlayerCombat attackerCombat = attacker.GetComponent<PlayerCombat>();
+                if (attackerCombat != null)
+                {
+                    attackerCombat.Stun(parryStunDuration);
+                }
+
+                return;
             }
-        }
-    }
 
-    public void TakeHit(float damage, GameObject attacker,Vector2 knockback)
-    {
-        if (isParrying)
-        {
-            Debug.Log("Successful Parry!");
-            return;
-        }
-
-        if (isBlocking)
-        {
             damage *= blockDamageMultiplier;
-            Debug.Log("Blocked attack! Reduced damage.");
-
-            // Optional: reduce knockback while blocking
             knockback *= blockDamageMultiplier;
         }
 
         playerHealth.TakeDamage(damage, knockback);
     }
-}
 
+    private bool IsFacing(GameObject attacker)
+    {
+        Vector2 aim = attackPoint.position - transform.position;
+        Vector2 toAttacker = attacker.transform.position - transform.position;
+        return Vector2.Dot(aim, toAttacker) > 0f;
+    }
+}

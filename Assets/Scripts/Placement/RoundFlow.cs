@@ -1,15 +1,19 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Wreckyard.Gameplay
 {
-    // Runs one round: pick phase, then place phase.
+
     public class RoundFlow : MonoBehaviour
     {
-        [SerializeField] private ItemPile pile;
+        private const string CursorMap = "Cursor";
+        private const string FightMap = "PlayerControls";
 
+        [SerializeField] private ItemPile pile;
         [SerializeField] private GameObject startButton;
+        [SerializeField] private Transform[] fightSpawnPoints;
 
         private bool isPlacing;
 
@@ -23,7 +27,6 @@ namespace Wreckyard.Gameplay
             pile.AllPicked -= HandleAllPicked;
         }
 
-        // Right-click this component's header in Play mode to start a round.
         [ContextMenu("Start Round")]
         public void StartRound()
         {
@@ -32,6 +35,9 @@ namespace Wreckyard.Gameplay
 
             foreach (PlayerInput player in PlayerInput.all)
             {
+                GetFighter(player).SetActive(false);
+                player.SwitchCurrentActionMap(CursorMap);
+
                 player.GetComponent<BuildCursor>().enabled = false;
                 player.GetComponent<PickPointer>().enabled = true;
             }
@@ -47,7 +53,6 @@ namespace Wreckyard.Gameplay
         private IEnumerator StartPlacing()
         {
             startButton.SetActive(true);
-            // Wait one frame so the button press that made the last pick can't also place.
             yield return null;
 
             foreach (PlayerInput player in PlayerInput.all)
@@ -66,7 +71,6 @@ namespace Wreckyard.Gameplay
                 return;
             }
 
-            // The round is over when every player's cursor has switched itself off.
             foreach (PlayerInput player in PlayerInput.all)
             {
                 if (player.GetComponent<BuildCursor>().enabled)
@@ -76,7 +80,32 @@ namespace Wreckyard.Gameplay
             }
 
             isPlacing = false;
-            Debug.Log("Everyone has placed their item.");
+            StartFight();
+        }
+
+        private void StartFight()
+        {
+            List<Transform> freeSpawnPoints = new List<Transform>(fightSpawnPoints);
+
+            foreach (PlayerInput player in PlayerInput.all)
+            {
+                int index = Random.Range(0, freeSpawnPoints.Count);
+                Transform spawnPoint = freeSpawnPoints[index];
+                freeSpawnPoints.RemoveAt(index);
+
+                GameObject fighter = GetFighter(player);
+                fighter.transform.position = spawnPoint.position;
+                fighter.GetComponent<Rigidbody2D>().linearVelocity = Vector2.zero;
+                fighter.GetComponent<Health>().ResetHealth();
+                fighter.SetActive(true);
+
+                player.SwitchCurrentActionMap(FightMap);
+            }
+        }
+
+        private static GameObject GetFighter(PlayerInput player)
+        {
+            return player.GetComponentInChildren<Health>(true).gameObject;
         }
     }
 }

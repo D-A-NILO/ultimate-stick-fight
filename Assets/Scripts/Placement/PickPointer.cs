@@ -4,13 +4,14 @@ using Wreckyard.Core;
 
 namespace Wreckyard.Gameplay
 {
+   
     public class PickPointer : MonoBehaviour
     {
-
         [SerializeField] private CursorSettings settings;
 
+        [SerializeField] private SpriteRenderer pointerSprite;
+
         private PlayerInput playerInput;
-        private SpriteRenderer pointerSprite;
         private GridBehaviour grid;
         private ItemPile pile;
         private Camera mainCamera;
@@ -19,12 +20,10 @@ namespace Wreckyard.Gameplay
         private void Awake()
         {
             playerInput = GetComponent<PlayerInput>();
-            pointerSprite = GetComponent<SpriteRenderer>();
         }
 
         private void Start()
         {
-            // The player number is known by now, so pick this player's color once.
             Color color = settings.GetPlayerColor(playerInput.playerIndex);
             color.a = 1f;
             pointerSprite.sprite = settings.CellSprite;
@@ -34,12 +33,10 @@ namespace Wreckyard.Gameplay
 
         private void OnEnable()
         {
-            // A cursor spawned from a prefab cannot hold scene references, so it looks them up.
             grid = FindFirstObjectByType<GridBehaviour>();
             pile = FindFirstObjectByType<ItemPile>();
             mainCamera = Camera.main;
 
-            // Every pointer starts in the middle of the screen.
             GridModel model = grid.Model;
             pointerPosition = model.Origin + new Vector3(model.WorldSize.x / 2f, model.WorldSize.y / 2f, 0f);
             pointerSprite.enabled = true;
@@ -54,24 +51,25 @@ namespace Wreckyard.Gameplay
         {
             GridModel model = grid.Model;
 
-            if (playerInput.currentControlScheme == "KeyboardMouse")
+            if (playerInput.currentControlScheme == "Keyboard and Mouse")
             {
-                Vector2 screenPoint = playerInput.actions["Point"].ReadValue<Vector2>();
+                Vector2 screenPoint = playerInput.actions["Cursor/Point"].ReadValue<Vector2>();
                 Vector3 world = mainCamera.ScreenToWorldPoint(screenPoint);
                 pointerPosition = new Vector3(world.x, world.y, model.Origin.z);
             }
             else
             {
-                Vector2 move = playerInput.actions["Move"].ReadValue<Vector2>();
+                Vector2 move = playerInput.actions["Cursor/Move"].ReadValue<Vector2>();
                 pointerPosition += (Vector3)(move * settings.PointerSpeed * Time.deltaTime);
             }
 
+           
             pointerPosition.x = Mathf.Clamp(pointerPosition.x, model.Origin.x, model.Origin.x + model.WorldSize.x);
             pointerPosition.y = Mathf.Clamp(pointerPosition.y, model.Origin.y, model.Origin.y + model.WorldSize.y);
 
-            SpriteSizing.SetWorldSize(transform, settings.CellSprite, pointerPosition, Vector2.one * settings.PointerSize);
+            SpriteSizing.SetWorldSize(pointerSprite.transform, settings.CellSprite, pointerPosition, Vector2.one * settings.PointerSize);
 
-            if (playerInput.actions["Pick"].WasPressedThisFrame())
+            if (playerInput.actions["Cursor/Pick"].WasPressedThisFrame())
             {
                 pile.TryPick(playerInput.playerIndex, pointerPosition);
             }
