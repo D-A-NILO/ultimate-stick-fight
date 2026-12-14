@@ -1,18 +1,13 @@
 using UnityEngine;
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
 
 namespace Wreckyard.Core
 {
+    // Draws the grid in the Scene view, so it can be seen while editing. (GridLineRenderer draws it in Play mode.)
     [RequireComponent(typeof(GridBehaviour))]
     public class GridGizmoDrawer : MonoBehaviour
     {
         [SerializeField] private bool showGrid = true;
         [SerializeField] private Color lineColor = Color.white;
-#pragma warning disable CS0414
-        [SerializeField, Min(0f)] private float borderThickness = 3f;
-#pragma warning restore CS0414
 
         private GridBehaviour grid;
 
@@ -34,46 +29,22 @@ namespace Wreckyard.Core
                 return;
             }
 
-            Vector2 size = model.WorldSize;
-            Vector3 up = Vector3.up * size.y;
-            Vector3 right = Vector3.right * size.x;
+            Vector3 up = Vector3.up * model.Rows;
+            Vector3 right = Vector3.right * model.Columns;
 
+            // Lines 0 and Columns (and 0 and Rows) are the border.
             Gizmos.color = lineColor;
-            for (int column = 1; column < model.Columns; column++)
+            for (int column = 0; column <= model.Columns; column++)
             {
                 Vector3 bottom = model.CellToWorldCorner(new Vector2Int(column, 0));
                 Gizmos.DrawLine(bottom, bottom + up);
             }
 
-            for (int row = 1; row < model.Rows; row++)
+            for (int row = 0; row <= model.Rows; row++)
             {
                 Vector3 left = model.CellToWorldCorner(new Vector2Int(0, row));
                 Gizmos.DrawLine(left, left + right);
             }
-
-            DrawBorder(model.Origin, right, up);
-        }
-
-        private void DrawBorder(Vector3 bottomLeft, Vector3 right, Vector3 up)
-        {
-            Vector3 bottomRight = bottomLeft + right;
-            Vector3 topLeft = bottomLeft + up;
-            Vector3 topRight = bottomRight + up;
-
-#if UNITY_EDITOR
-            using (new Handles.DrawingScope(lineColor))
-            {
-                Handles.DrawLine(bottomLeft, bottomRight, borderThickness);
-                Handles.DrawLine(bottomRight, topRight, borderThickness);
-                Handles.DrawLine(topRight, topLeft, borderThickness);
-                Handles.DrawLine(topLeft, bottomLeft, borderThickness);
-            }
-#else
-            Gizmos.DrawLine(bottomLeft, bottomRight);
-            Gizmos.DrawLine(bottomRight, topRight);
-            Gizmos.DrawLine(topRight, topLeft);
-            Gizmos.DrawLine(topLeft, bottomLeft);
-#endif
         }
     }
 }

@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 namespace Wreckyard.Core
@@ -6,27 +5,20 @@ namespace Wreckyard.Core
     [CreateAssetMenu(menuName = "Wreckyard/Grid Config", fileName = "GridConfig")]
     public class GridConfig : ScriptableObject
     {
-        public const int MinCellCount = 1;
-        public const float MinCellSize = 0.1f;
-
-        [SerializeField, Min(MinCellCount)] private int columns = 35;
-        [SerializeField, Min(MinCellCount)] private int rows = 19;
-        [SerializeField, Min(MinCellSize)] private float cellSize = 1f;
-
-        public event Action Changed;
+        [SerializeField, Min(1)] private int columns = 35;
+        [SerializeField, Min(1)] private int rows = 19;
 
         public int Columns => columns;
 
         public int Rows => rows;
 
-        public float CellSize => cellSize;
-
         private void OnValidate()
         {
-            columns = Mathf.Max(MinCellCount, columns);
-            rows = Mathf.Max(MinCellCount, rows);
-            cellSize = Mathf.Max(MinCellSize, cellSize);
-            Changed?.Invoke();
+#if UNITY_EDITOR
+            // In Edit mode, scene scripts only update when the scene changes, and editing an asset doesn't
+            // count. Ask for one update so GridBehaviour notices the new size straight away.
+            UnityEditor.EditorApplication.QueuePlayerLoopUpdate();
+#endif
         }
     }
 }

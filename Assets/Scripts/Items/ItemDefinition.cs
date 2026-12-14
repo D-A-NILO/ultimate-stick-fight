@@ -16,8 +16,6 @@ namespace Wreckyard.Core
         [SerializeField] private bool canRotate = true;
         [SerializeField] private GameObject prefab;
 
-        private readonly List<Vector2Int> cellBuffer = new List<Vector2Int>();
-
         public string Id => id;
 
         public string DisplayName => displayName;
@@ -30,23 +28,23 @@ namespace Wreckyard.Core
 
         public GameObject Prefab => prefab;
 
-        public bool TryCreateFootprint(out Footprint result)
+        // Turns the footprint rectangles into the list of cells the item covers. A side below 1 counts as 1
+        // (a rectangle added with the Inspector's "+" button starts at 0x0).
+        public Footprint CreateFootprint()
         {
-            cellBuffer.Clear();
+            var cells = new List<Vector2Int>();
             foreach (FootprintRect rect in footprint)
             {
-                Vector2Int size = FootprintRect.ClampSize(rect.Size);
-                for (int y = 0; y < size.y; y++)
+                for (int y = 0; y < Mathf.Max(1, rect.Size.y); y++)
                 {
-                    for (int x = 0; x < size.x; x++)
+                    for (int x = 0; x < Mathf.Max(1, rect.Size.x); x++)
                     {
-                        cellBuffer.Add(rect.Min + new Vector2Int(x, y));
+                        cells.Add(rect.Min + new Vector2Int(x, y));
                     }
                 }
             }
 
-            result = cellBuffer.Count == 0 ? null : new Footprint(cellBuffer);
-            return result != null;
+            return new Footprint(cells);
         }
 
         public int GetAllowedRotation(int requested)
@@ -56,15 +54,6 @@ namespace Wreckyard.Core
 
         private void OnValidate()
         {
-            for (int i = 0; i < footprint.Count; i++)
-            {
-                FootprintRect rect = footprint[i];
-                if (rect.Size != FootprintRect.ClampSize(rect.Size))
-                {
-                    footprint[i] = new FootprintRect(rect.Min, rect.Size);
-                }
-            }
-
             if (string.IsNullOrWhiteSpace(id))
             {
                 Debug.LogWarning($"{nameof(ItemDefinition)} '{name}' has an empty id.", this);

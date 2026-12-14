@@ -2,78 +2,24 @@ using UnityEngine;
 
 namespace Wreckyard.Core
 {
-    /// <summary>
-    /// Owns the scene's <see cref="GridOccupancy"/>. Creates it once the grid has a model, then keeps it in
-    /// sync with GridBehaviour.Resized and PlacementConfig.Changed. The same instance is kept for the
-    /// component's lifetime, so other systems can hold on to it.
-    /// </summary>
-    [ExecuteAlways]
+    // Owns the scene's GridOccupancy. It is created on the first frame the grid has a model, and the same
+    // instance is then kept for this component's lifetime, so other systems can hold on to it.
+    // Runs right after GridBehaviour (-100) and before gameplay scripts such as BuildCursor (0), so a placement
+    // is never checked against last frame's grid size.
+    [DefaultExecutionOrder(-90)]
     [DisallowMultipleComponent]
     public class GridOccupancyBehaviour : MonoBehaviour
     {
         [SerializeField] private GridBehaviour grid;
         [SerializeField] private PlacementConfig config;
 
-        private GridBehaviour subscribedGrid;
-        private PlacementConfig subscribedConfig;
-
-        /// <summary>The occupancy. Null until both a grid with a model and a config are assigned.</summary>
         public GridOccupancy Occupancy { get; private set; }
 
-        /// <summary>The placement config this occupancy reads from.</summary>
         public PlacementConfig Config => config;
 
-        private void OnEnable()
+        // Checked every frame, so a grid resize or a config edit in the Inspector is applied in the same frame.
+        private void Update()
         {
-            SubscribeToGrid(grid);
-            SubscribeToConfig(config);
-            Sync();
-        }
-
-        private void OnDisable()
-        {
-            SubscribeToGrid(null);
-            SubscribeToConfig(null);
-        }
-
-        private void OnValidate()
-        {
-            if (!isActiveAndEnabled)
-            {
-                return;
-            }
-
-            if (grid != subscribedGrid)
-            {
-                SubscribeToGrid(grid);
-            }
-
-            if (config != subscribedConfig)
-            {
-                SubscribeToConfig(config);
-            }
-
-            Sync();
-        }
-
-        private void HandleGridResized(GridModel model)
-        {
-            Sync();
-        }
-
-        private void HandleConfigChanged()
-        {
-            Sync();
-        }
-
-        private void Sync()
-        {
-            if (grid == null || config == null)
-            {
-                Debug.LogWarning($"{nameof(GridOccupancyBehaviour)} on '{name}' needs a {nameof(GridBehaviour)} and a {nameof(PlacementConfig)}.", this);
-                return;
-            }
-
             GridModel model = grid.Model;
             if (model == null)
             {
@@ -90,36 +36,6 @@ namespace Wreckyard.Core
             if (Occupancy.Model != model)
             {
                 Occupancy.ApplyModel(model);
-            }
-        }
-
-        private void SubscribeToGrid(GridBehaviour target)
-        {
-            if (subscribedGrid is not null)
-            {
-                subscribedGrid.Resized -= HandleGridResized;
-            }
-
-            subscribedGrid = target;
-
-            if (subscribedGrid is not null)
-            {
-                subscribedGrid.Resized += HandleGridResized;
-            }
-        }
-
-        private void SubscribeToConfig(PlacementConfig target)
-        {
-            if (subscribedConfig is not null)
-            {
-                subscribedConfig.Changed -= HandleConfigChanged;
-            }
-
-            subscribedConfig = target;
-
-            if (subscribedConfig is not null)
-            {
-                subscribedConfig.Changed += HandleConfigChanged;
             }
         }
     }

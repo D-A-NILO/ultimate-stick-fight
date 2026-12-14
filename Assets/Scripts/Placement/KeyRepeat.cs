@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Wreckyard.Core
 {
-    public sealed class HoldRepeat
+    public sealed class KeyRepeat
     {
         private Vector2Int heldDirection;
         private float timeUntilRepeat;
@@ -20,7 +20,7 @@ namespace Wreckyard.Core
 
             if (newlyPressed != Vector2Int.zero)
             {
-                timeUntilRepeat = Mathf.Max(0f, initialDelay);
+                timeUntilRepeat = initialDelay;
                 return newlyPressed;
             }
 
