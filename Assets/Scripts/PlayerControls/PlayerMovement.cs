@@ -58,7 +58,7 @@ public class PlayerMovement : MonoBehaviour
     private float facingDirection = 1f;
     private Vector2 dashDirection;
 
-
+    private bool isKnockedBack;
     private bool jumpHeld;
 
 
@@ -166,6 +166,9 @@ public class PlayerMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (isKnockedBack)
+            return;
+
         if (isDashing)
         {
             rb.linearVelocity = dashDirection * dashSpeed;
@@ -321,5 +324,20 @@ public class PlayerMovement : MonoBehaviour
         rb.linearVelocity = Vector2.zero;
 
         isDashing = false;
+    }
+
+    public void StartKnockback(float duration)
+    {
+        StopCoroutine(nameof(Knockback));
+        StartCoroutine(Knockback(duration));
+    }
+
+    private IEnumerator Knockback(float duration)
+    {
+        isKnockedBack = true;
+
+        yield return new WaitForSeconds(duration);
+
+        isKnockedBack = false;
     }
 }

@@ -546,6 +546,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Health
   maxHealth: 100
   knockbackForce: 5
+  knockbackDuration: 0.25
 --- !u!114 &1530289335770785030
 MonoBehaviour:
   m_ObjectHideFlags: 0

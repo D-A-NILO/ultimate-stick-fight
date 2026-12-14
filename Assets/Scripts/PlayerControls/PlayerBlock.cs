@@ -69,19 +69,19 @@ public class PlayerBlock : MonoBehaviour
         if (isParrying)
         {
             Debug.Log("Successful Parry!");
-
-            // We'll add enemy stun/knockback here later.
             return;
         }
 
         if (isBlocking)
         {
             damage *= blockDamageMultiplier;
-
             Debug.Log("Blocked attack! Reduced damage.");
+
+            // Optional: reduce knockback while blocking
+            knockback *= blockDamageMultiplier;
         }
 
-        playerHealth.TakeDamage(damage, Vector2.zero);
+        playerHealth.TakeDamage(damage, knockback);
     }
 }
 
