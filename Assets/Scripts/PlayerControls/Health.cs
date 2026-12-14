@@ -8,27 +8,38 @@ public class Health : MonoBehaviour
 
     [Header("Knockback")]
     [SerializeField] private float knockbackForce = 5f;
+    [SerializeField] private float knockbackDuration = 0.25f;
 
     private float currentHealth;
     private Rigidbody2D rb;
+
+    private PlayerMovement playerMovement;
 
     private void Start()
     {
         currentHealth = maxHealth;
         rb = GetComponent<Rigidbody2D>();
+        playerMovement = GetComponent<PlayerMovement>();
     }
 
     public void TakeDamage(float damage, Vector2 knockback)
     {
         currentHealth -= damage;
 
-        Debug.Log(gameObject.name + " took " + damage + " damage!");
+
 
         // Apply knockback
         if (rb != null)
         {
-            rb.AddForce(knockback * knockbackForce,ForceMode2D.Impulse);
+            rb.AddForce(
+                knockback * knockbackForce,
+                ForceMode2D.Impulse
+            );
 
+            if (playerMovement != null)
+            {
+                playerMovement.StartKnockback(knockbackDuration);
+            }
         }
         else
         {
